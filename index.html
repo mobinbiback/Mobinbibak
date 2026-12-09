@@ -92,7 +92,7 @@
   --green:#16A34A;
   --card-shadow:0 1px 2px rgba(20,20,18,.04),0 26px 64px -26px rgba(20,20,18,.18);
   --ease:cubic-bezier(.22,1,.36,1);
-  --spring:cubic-bezier(.22,1.24,.36,1);
+  --spring:cubic-bezier(.22,1.2,.36,1);
   --font-fa:"VazirmatnMedium","Peyda","Vazirmatn",Tahoma,sans-serif;
   --font-fa-head:"IRANYekanX","VazirmatnMedium",Tahoma,sans-serif;
   --font-en:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
@@ -138,17 +138,29 @@ body{
   align-items:center;
   justify-content:center;
   padding:clamp(14px,3vh,34px) 14px;
-  transition:background-color .42s ease,color .42s ease;
+  transition:background-color .38s ease,color .38s ease;
 }
 
-/* Desktop Architectural Cursor Aura behind the floating card */
+/* GPU-only cursor glow (translates a single small pre-rasterized orb, zero repaints!) */
 .bg-aura{
   position:fixed;
-  inset:0;
+  top:0;
+  left:0;
+  width:560px;
+  height:560px;
+  margin-left:-280px;
+  margin-top:-280px;
+  border-radius:50%;
   z-index:0;
   pointer-events:none;
-  background:radial-gradient(520px circle at var(--gx,50%) var(--gy,40%),var(--bg-spot),transparent 65%);
-  transition:opacity .35s ease;
+  background:radial-gradient(circle,var(--bg-spot) 0%,transparent 68%);
+  opacity:0;
+  transform:translate3d(50vw,40vh,0);
+  will-change:transform;
+  transition:opacity .4s ease;
+}
+@media (hover: hover) and (pointer: fine){
+  .bg-aura.ready{opacity:1}
 }
 
 html[dir="ltr"] body,
@@ -167,7 +179,7 @@ a{color:inherit;text-decoration:none}
   z-index:2;
   width:100%;
   max-width:468px;
-  perspective:1400px;
+  perspective:1300px;
 }
 
 .profile{
@@ -176,9 +188,9 @@ a{color:inherit;text-decoration:none}
   border-radius:30px;
   box-shadow:var(--card-shadow);
   overflow:hidden;
-  transform-style:preserve-3d;
-  will-change:transform,filter,height;
+  isolation:isolate;
   background:var(--card);
+  transition:box-shadow .38s ease;
 }
 
 .card-surface{
@@ -188,7 +200,6 @@ a{color:inherit;text-decoration:none}
   color:var(--fg);
   border-radius:inherit;
   border:1px solid var(--line);
-  min-height:100%;
 }
 
 /* Explicit Dark Surface (either Dark Theme OR Dark Product Screen) */
@@ -207,26 +218,52 @@ a{color:inherit;text-decoration:none}
   border-color:rgba(255,255,255,.085);
 }
 .profile.is-dark{
+  background:#0D0D10;
   box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 30px 84px -24px rgba(0,0,0,.78);
 }
 
-/* Static Snapshot Layer underneath expanding Radial Liquid Wave */
+/* Static Frozen Snapshot Layer underneath expanding GPU Wave (ZERO flicker/collapse!) */
 .wave-snapshot{
-  position:absolute;top:0;left:0;right:0;z-index:1;
-  pointer-events:none;user-select:none;border-radius:inherit;overflow:hidden;
+  position:absolute;
+  top:0;
+  left:0;
+  width:100%;
+  z-index:1;
+  pointer-events:none;
+  user-select:none;
+  border-radius:inherit;
+  overflow:hidden;
+}
+.wave-snapshot *,
+.wave-snapshot *::before,
+.wave-snapshot *::after{
+  animation:none!important;
+  transition:none!important;
 }
 
-/* ==================== LIQUID GLASS RADIAL SHOCKWAVE RINGS ==================== */
-.wave-blur-ring,.wave-color-ring,.wave-rim-glow{
-  position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
-  will-change:opacity,-webkit-mask-image,mask-image;
+/* ==================== 60FPS GPU-ONLY SHOCKWAVE RING (NO BACKDROP-FILTER, NO MASK-IMAGE!) ==================== */
+.wave-ring{
+  position:absolute;
+  top:0;
+  left:0;
+  border-radius:50%;
+  pointer-events:none;
+  z-index:15;
+  opacity:0;
+  transform-origin:center center;
+  will-change:transform,opacity;
 }
-.wave-blur-ring{z-index:10;backdrop-filter:blur(18px) saturate(1.45);-webkit-backdrop-filter:blur(18px) saturate(1.45)}
-.wave-color-ring{z-index:11;filter:blur(6px) saturate(1.38)}
-.wave-rim-glow{z-index:12;filter:blur(10px);transition:opacity .3s ease}
+.wave-rim{
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  z-index:16;
+  opacity:0;
+  will-change:opacity;
+}
 
 /* ==================== KINETIC TEXT EFFECTS (RTL/PERSIAN SAFE) ==================== */
-/* 1. Awwwards Dual-Text Slot Roll on Hover/Tap */
 .roll-t{
   position:relative;
   display:inline-grid;
@@ -236,14 +273,14 @@ a{color:inherit;text-decoration:none}
 }
 .roll-t > span{
   grid-area:1/1;
-  transition:transform .34s var(--ease),opacity .26s ease;
+  transition:transform .28s var(--ease);
+  will-change:transform;
 }
 .roll-t > span:last-child{
-  transform:translateY(115%);
+  transform:translate3d(0,115%,0);
   color:var(--accent);
 }
 
-/* 2. Word-by-Word Masked Blur-Up Reveal */
 .w-clip{
   display:inline-block;
   overflow:hidden;
@@ -255,16 +292,14 @@ a{color:inherit;text-decoration:none}
   display:inline-block;
   opacity:0;
   transform:translate3d(0,105%,0);
-  filter:blur(6px);
-  animation:wRise .56s var(--ease) forwards;
+  animation:wRise .48s var(--ease) forwards;
   animation-delay:var(--d,0ms);
 }
 @keyframes wRise{
-  0%{opacity:0;transform:translate3d(0,105%,0);filter:blur(6px)}
-  100%{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+  0%{opacity:0;transform:translate3d(0,105%,0)}
+  100%{opacity:1;transform:translate3d(0,0,0)}
 }
 
-/* 3. Subtle Shimmer Sweep on Hero Name */
 .name-shimmer{
   background:linear-gradient(110deg,var(--fg) 38%,var(--accent) 50%,var(--fg) 62%);
   background-size:240% 100%;
@@ -278,7 +313,6 @@ a{color:inherit;text-decoration:none}
   100%{background-position:-100% 0}
 }
 
-/* 4. Kinetic Role Ticker */
 .role-ticker{
   display:inline-flex;
   align-items:center;
@@ -291,17 +325,16 @@ a{color:inherit;text-decoration:none}
 }
 .role-txt{
   display:inline-block;
-  transition:transform .36s var(--ease),opacity .28s ease,filter .28s ease;
+  transition:transform .32s var(--ease),opacity .26s ease;
 }
-.role-txt.out{opacity:0;transform:translateY(-65%);filter:blur(4px)}
-.role-txt.prep{opacity:0;transform:translateY(65%);filter:blur(4px);transition:none}
+.role-txt.out{opacity:0;transform:translate3d(0,-65%,0)}
+.role-txt.prep{opacity:0;transform:translate3d(0,65%,0);transition:none}
 .role-cur{
   width:2px;height:12px;border-radius:2px;background:var(--accent);
   animation:curBlink 1.05s steps(2,end) infinite;
 }
 @keyframes curBlink{0%,100%{opacity:1}50%{opacity:0}}
 
-/* 5. Animated Signature Ink Draw */
 .signature{
   font-family:var(--font-sign)!important;
   font-size:31px;
@@ -310,31 +343,30 @@ a{color:inherit;text-decoration:none}
   direction:ltr;
   transform:rotate(-3deg);
   clip-path:inset(0 100% 0 0);
-  transition:color .25s ease;
+  transition:color .22s ease;
 }
 .signature.drawn{
-  animation:inkDraw 1.25s var(--ease) .15s forwards;
+  animation:inkDraw 1.15s var(--ease) .12s forwards;
 }
 @keyframes inkDraw{
   0%{clip-path:inset(0 100% 0 0)}
   100%{clip-path:inset(0 0 0 0)}
 }
 
-/* ==================== MORPHING HEADER (SQUIRCLE + LIVE DOT + THEME WAVE BTN) ==================== */
+/* ==================== MORPHING HEADER ==================== */
 .identity{
   position:relative;
   padding:20px 20px 14px;
   display:flex;
   align-items:center;
   gap:13px;
-  transition:padding .34s var(--ease);
+  transition:padding .3s var(--ease);
 }
 .card-surface:not([data-screen="home"]) .identity{
   padding:15px 20px 13px;
   border-bottom:1px solid var(--line);
 }
 
-/* Squircle Portrait + Online Status Dot */
 .portrait{
   position:relative;
   width:68px;
@@ -344,7 +376,7 @@ a{color:inherit;text-decoration:none}
   padding:2.5px;
   background:linear-gradient(135deg,var(--line-2),var(--line));
   cursor:pointer;
-  transition:width .34s var(--ease),height .34s var(--ease),border-radius .34s var(--ease),transform .28s var(--spring);
+  transition:width .3s var(--ease),height .3s var(--ease),border-radius .3s var(--ease),transform .24s var(--spring);
 }
 .card-surface:not([data-screen="home"]) .portrait{width:48px;height:48px;border-radius:15px;padding:2px}
 .portrait-in{
@@ -352,7 +384,7 @@ a{color:inherit;text-decoration:none}
 }
 .portrait-in img{
   position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;
-  display:block;transition:opacity .42s ease;
+  display:block;transition:opacity .35s ease;
 }
 .portrait-in img.p-dark{opacity:0}
 .card-surface.dark-mode .portrait-in img.p-light{opacity:0}
@@ -368,7 +400,7 @@ a{color:inherit;text-decoration:none}
   background:var(--green);
   border:2.5px solid var(--card);
   z-index:4;
-  transition:border-color .35s ease,transform .3s ease;
+  transition:border-color .3s ease,transform .28s ease;
 }
 .status-dot::after{
   content:"";
@@ -391,11 +423,11 @@ html[dir="ltr"] .id-name{
   font-family:var(--font-en-display);font-size:21px;font-weight:400;letter-spacing:-.01em;
 }
 
-.hdr-tools{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}
+.hdr-tools{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
 .icon-ctrl{
-  appearance:none;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);
+  appearance:none;width:33px;height:33px;border-radius:10px;border:1px solid var(--line);
   background:var(--surface);color:var(--fg);display:grid;place-items:center;cursor:pointer;
-  transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .2s var(--spring);
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .18s var(--spring);
 }
 .icon-ctrl:active{transform:scale(.9);color:var(--accent)}
 .icon-ctrl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -408,7 +440,7 @@ html[dir="ltr"] .id-name{
   appearance:none;height:33px;padding:0 11px;border-radius:10px;border:1px solid var(--line);
   background:var(--surface);color:var(--fg);font-size:12.5px;font-weight:600;
   display:none;align-items:center;gap:6px;cursor:pointer;flex-shrink:0;
-  transition:background-color .18s ease,border-color .18s ease,transform .18s var(--spring);
+  transition:background-color .16s ease,border-color .16s ease,transform .16s var(--spring);
 }
 .return-btn:active{transform:scale(.94)}
 .return-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -416,10 +448,10 @@ html[dir="rtl"] .return-btn svg{transform:scaleX(-1)}
 .card-surface:not([data-screen="home"]) .return-btn{display:inline-flex}
 
 /* ==================== HORIZONTAL SLIDING STAGE ==================== */
-.stage{position:relative;overflow:hidden;transition:height .38s var(--ease)}
-.screen{display:none;padding:6px 20px 18px;width:100%;will-change:transform,opacity}
+.stage{position:relative;overflow:hidden;transition:height .32s var(--ease)}
+.screen{display:none;padding:6px 20px 18px;width:100%}
 .screen.active{display:block}
-.screen.sliding{display:block;position:absolute;top:0;left:0;right:0;pointer-events:none}
+.screen.sliding{display:block;position:absolute;top:0;left:0;right:0;pointer-events:none;will-change:transform,opacity}
 
 /* ==================== HOME: STATS + QUICK ACTION BAR + MINI-BENTO + LIVE WIDGETS ==================== */
 .stats-strip{
@@ -431,16 +463,15 @@ html[dir="rtl"] .return-btn svg{transform:scaleX(-1)}
 .st-box{
   appearance:none;border:1px solid var(--line);border-radius:14px;background:var(--surface);
   padding:8px 10px;display:flex;flex-direction:column;align-items:flex-start;text-align:start;
-  cursor:pointer;color:var(--fg);transition:border-color .18s ease,transform .2s var(--spring);
+  cursor:pointer;color:var(--fg);transition:border-color .18s ease,transform .2s var(--ease);
 }
-.st-box:active{transform:scale(.96)}
+.st-box:active{transform:scale(.965)}
 .st-box bdi{
   font-family:var(--font-mono)!important;font-size:14px;font-weight:700;line-height:1.2;
   color:var(--fg);direction:ltr;
 }
 .st-box span{font-size:10.8px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 
-/* 3-Button Quick Action Bar */
 .qa-bar{
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
@@ -451,15 +482,14 @@ html[dir="rtl"] .return-btn svg{transform:scaleX(-1)}
   appearance:none;height:38px;padding:0 8px;border-radius:12px;border:1px solid var(--line);
   background:var(--card);color:var(--fg);font-size:12.2px;font-weight:600;
   display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
-  transition:border-color .18s ease,background-color .18s ease,transform .18s var(--spring);
+  transition:border-color .18s ease,background-color .18s ease,transform .18s var(--ease);
 }
-.qa-btn:active{transform:scale(.95)}
+.qa-btn:active{transform:scale(.96)}
 .qa-btn.qa-hi{background:var(--accent);border-color:var(--accent);color:#FFFFFF}
 .qa-btn.qa-hi .roll-t > span:last-child{color:#FFFFFF}
 .qa-btn svg{width:14px;height:14px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .qa-btn svg.f{fill:currentColor;stroke:none}
 
-/* Asymmetric Mini-Bento Navigation */
 .bento-nav{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
@@ -469,36 +499,35 @@ html[dir="rtl"] .return-btn svg{transform:scaleX(-1)}
 .bento-tile{
   appearance:none;border:1px solid var(--line);border-radius:16px;background:var(--card);
   color:var(--fg);padding:12px 13px;display:flex;align-items:center;gap:10px;text-align:start;
-  cursor:pointer;transition:background-color .18s ease,border-color .18s ease,transform .18s var(--spring);
+  cursor:pointer;transition:background-color .18s ease,border-color .18s ease,transform .18s var(--ease);
 }
 .card-surface.dark-mode .bento-tile{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.11)}
 .bento-tile.wide{grid-column:span 2;padding:13px 14px}
-.bento-tile:active,.bento-tile.pressed{background:var(--surface);border-color:rgba(235,75,31,.4);transform:scale(.982)}
-.bento-tile:active .bt-ic,.bento-tile.pressed .bt-ic{color:var(--accent);transform:scale(1.1)}
+.bento-tile:active,.bento-tile.pressed{background:var(--surface);border-color:rgba(235,75,31,.42);transform:scale(.982)}
+.bento-tile:active .bt-ic,.bento-tile.pressed .bt-ic{color:var(--accent);transform:scale(1.08)}
 
 .bt-ic{
   width:34px;height:34px;border-radius:10px;flex-shrink:0;display:grid;place-items:center;
   background:var(--surface);border:1px solid var(--line);color:var(--fg);
-  transition:color .18s ease,border-color .18s ease,transform .22s var(--spring);
+  transition:color .18s ease,border-color .18s ease,transform .2s var(--ease);
 }
 .bt-ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .bt-txt{flex:1;min-width:0;display:flex;flex-direction:column}
 .bt-txt strong{font-size:13.4px;font-weight:700;line-height:1.3}
 .bt-txt small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bt-arr{color:var(--muted);display:grid;place-items:center;flex-shrink:0;transition:transform .22s var(--spring),color .18s}
+.bt-arr{color:var(--muted);display:grid;place-items:center;flex-shrink:0;transition:transform .2s var(--ease),color .18s}
 .bt-arr svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html[dir="ltr"] .bt-arr svg{transform:scaleX(-1)}
 
-/* Products Header */
 .sec-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .sec-h{font-family:var(--font-fa-head);font-size:14.5px;font-weight:700;color:var(--fg)}
 html[dir="ltr"] .sec-h{font-family:var(--font-en);font-weight:700;font-size:14px;letter-spacing:-.015em}
 .sec-more{
   appearance:none;border:0;background:transparent;color:var(--accent);font-size:12px;font-weight:600;
-  cursor:pointer;padding:2px 4px;
+  cursor:pointer;padding:2px 4px;transition:opacity .16s;
 }
 
-/* ==================== LIVE PRODUCT WIDGETS (FULL-WIDTH SUBIFY + 2 MINI STUDIO CARDS) ==================== */
+/* ==================== LIVE PRODUCT WIDGETS ==================== */
 .live-subify-card{
   position:relative;
   appearance:none;
@@ -515,7 +544,7 @@ html[dir="ltr"] .sec-h{font-family:var(--font-en);font-weight:700;font-size:14px
   overflow:hidden;
   cursor:pointer;
   margin-bottom:9px;
-  transition:transform .25s var(--spring),box-shadow .25s ease,border-color .2s;
+  transition:transform .22s var(--ease),border-color .2s ease;
 }
 .live-subify-card::after{
   content:"";position:absolute;inset:0;pointer-events:none;
@@ -544,7 +573,7 @@ html[dir="ltr"] .sec-h{font-family:var(--font-en);font-weight:700;font-size:14px
   padding:7px 10px;border-radius:11px;background:rgba(255,255,255,.06);
   border:1px solid rgba(255,255,255,.09);font-size:11.6px;color:rgba(255,255,255,.86);
 }
-.lsc-sub-bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lsc-sub-bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .16s}
 .lsc-sub-bar b{font-family:var(--font-mono);font-size:10px;color:#5EEAD4;flex-shrink:0}
 
 .mini-prod-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
@@ -553,13 +582,13 @@ html[dir="ltr"] .sec-h{font-family:var(--font-en);font-weight:700;font-size:14px
   background:#0D0D11;color:#FFFFFF;border-radius:19px;padding:13px 13px 12px;min-height:112px;
   display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;
   text-align:start;overflow:hidden;cursor:pointer;
-  transition:transform .25s var(--spring),border-color .2s ease,box-shadow .25s ease;
+  transition:transform .22s var(--ease),border-color .2s ease;
 }
 .mini-prod:active{transform:scale(.965)}
 .mini-prod::after{
   content:"";position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(110% 95% at 15% 105%,var(--mp-glow),transparent 65%);opacity:.28;
-  transition:opacity .25s ease;
+  transition:opacity .22s ease;
 }
 .mini-prod > *{position:relative;z-index:1}
 .mini-prod strong{font-family:var(--font-en);font-size:16px;font-weight:800;letter-spacing:-.02em;display:block}
@@ -576,9 +605,9 @@ html[dir="ltr"] .sec-h{font-family:var(--font-en);font-weight:700;font-size:14px
 html[dir="ltr"] .inner-h{font-family:var(--font-en-display);font-size:25px;font-weight:400}
 .inner-intro{font-size:13.6px;line-height:1.8;color:var(--fg-2);margin-top:9px}
 
-.facts{display:flex;flex-wrap:wrap;gap:7px;list-style:none;margin-top:14px}
+.facts{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin-top:13px}
 .facts li{
-  padding:5px 12px;border-radius:999px;font-size:11.8px;font-weight:600;
+  padding:4.5px 10.5px;border-radius:999px;font-size:11.3px;font-weight:600;
   background:var(--accent-soft);color:var(--accent-ink);
 }
 .facts li.hi{background:var(--accent);color:#FFFFFF}
@@ -598,16 +627,15 @@ html[dir="ltr"] .panel h3{font-family:var(--font-en)}
   background:var(--accent);color:#FFFFFF;font-size:9.5px;font-weight:800;display:grid;place-items:center;
 }
 
-/* Row List for Inner Screens */
 .row-list{list-style:none;display:flex;flex-direction:column;gap:8px}
 .row-btn{
   appearance:none;width:100%;border:1px solid var(--line);border-radius:15px;
   background:var(--card);color:var(--fg);padding:13px 14px;display:flex;align-items:center;gap:12px;
-  text-align:start;cursor:pointer;transition:background-color .18s ease,border-color .18s ease,transform .18s var(--spring);
+  text-align:start;cursor:pointer;transition:background-color .18s ease,border-color .18s ease,transform .18s var(--ease);
 }
 .card-surface.dark-mode .row-btn{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12)}
 .row-btn:active{transform:scale(.984);border-color:var(--accent)}
-.row-ic{width:21px;height:21px;flex-shrink:0;display:grid;place-items:center;color:var(--fg);opacity:.88;transition:color .16s,transform .2s var(--spring)}
+.row-ic{width:21px;height:21px;flex-shrink:0;display:grid;place-items:center;color:var(--fg);opacity:.88;transition:color .16s,transform .18s var(--ease)}
 .row-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 .row-ic svg.f{fill:currentColor;stroke:none}
 .row-lbl{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -615,11 +643,10 @@ html[dir="ltr"] .panel h3{font-family:var(--font-en)}
 .row-lbl small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .row-lbl small.ltr{direction:ltr;unicode-bidi:isolate;text-align:right;font-family:var(--font-mono)!important}
 html[dir="ltr"] .row-lbl small.ltr{text-align:left}
-.row-arrow{width:16px;height:16px;flex-shrink:0;color:var(--muted);display:grid;place-items:center;transition:transform .22s var(--spring),color .18s}
+.row-arrow{width:16px;height:16px;flex-shrink:0;color:var(--muted);display:grid;place-items:center;transition:transform .2s var(--ease),color .18s}
 .row-arrow svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 html[dir="ltr"] .row-arrow svg{transform:scaleX(-1)}
 
-/* Subify Interactive Demo */
 .sub-demo{
   margin-top:15px;padding:14px;border-radius:18px;background:var(--surface);
   border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;
@@ -629,6 +656,7 @@ html[dir="ltr"] .row-arrow svg{transform:scaleX(-1)}
 .sub-langs button{
   appearance:none;border:1px solid var(--line-2);background:transparent;color:var(--fg-2);
   font-family:var(--font-mono)!important;font-size:11px;font-weight:700;padding:4px 9px;border-radius:8px;cursor:pointer;
+  transition:background-color .16s,border-color .16s,color .16s;
 }
 .sub-langs button[aria-pressed="true"]{background:#2BC4A4;border-color:#2BC4A4;color:#081614}
 .sub-cap{
@@ -637,7 +665,6 @@ html[dir="ltr"] .row-arrow svg{transform:scaleX(-1)}
 }
 .sub-hint{font-size:11.5px;color:var(--muted)}
 
-/* Vitrina Interactive Demo */
 .vit-demo{
   margin-top:15px;padding:14px;border-radius:18px;background:var(--surface);
   border:1px solid var(--line);display:grid;grid-template-columns:104px minmax(0,1fr);gap:13px;align-items:center;
@@ -645,7 +672,7 @@ html[dir="ltr"] .row-arrow svg{transform:scaleX(-1)}
 .vit-canvas{
   height:126px;border-radius:14px;padding:11px;background:var(--vit-c,#1E293B);color:#FFFFFF;
   display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;direction:ltr;
-  transition:background-color .35s var(--ease),transform .25s var(--spring);
+  transition:background-color .32s var(--ease),transform .22s var(--spring);
 }
 .vit-canvas::before{
   content:"";position:absolute;inset:0;
@@ -656,15 +683,14 @@ html[dir="ltr"] .row-arrow svg{transform:scaleX(-1)}
 .vit-canvas small{position:relative;z-index:1;font-family:var(--font-mono);font-size:9px;opacity:.82}
 .vit-canvas strong{position:relative;z-index:1;font-family:var(--font-en);font-size:14px;line-height:1.2}
 .sw-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.sw-dot{appearance:none;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.22);cursor:pointer;transition:transform .2s var(--spring),border-color .2s}
+.sw-dot{appearance:none;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.22);cursor:pointer;transition:transform .2s var(--spring),border-color .18s}
 .sw-dot[aria-pressed="true"]{border-color:#FFFFFF;transform:scale(1.15)}
 
-/* Contact, Form & QR */
 .qc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:15px}
 .qc-item{
   appearance:none;min-width:0;display:flex;align-items:center;gap:9px;padding:10px 11px;border-radius:15px;
   background:var(--card);border:1px solid var(--line);color:var(--fg);cursor:pointer;text-align:start;
-  transition:border-color .18s,transform .18s var(--spring);
+  transition:border-color .18s,transform .18s var(--ease);
 }
 .qc-item.hi{background:var(--accent-soft);border-color:rgba(235,75,31,.28)}
 .qc-i{width:31px;height:31px;border-radius:9px;flex-shrink:0;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);color:var(--accent)}
@@ -689,7 +715,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
   appearance:none;flex:1;height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);
   background:var(--card);color:var(--fg);font-size:12.8px;font-weight:600;
   display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;
-  transition:transform .16s var(--spring),border-color .18s,opacity .16s;
+  transition:transform .16s var(--ease),border-color .18s,opacity .16s;
 }
 .pill-btn:active{transform:scale(.96)}
 .pill-btn.primary{background:var(--accent);border-color:var(--accent);color:#FFFFFF}
@@ -704,7 +730,6 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
 .qr-plate{background:#FFFFFF;padding:11px;border-radius:15px;line-height:0}
 .qr-svg{width:142px;height:142px;display:block}
 
-/* Resume Components */
 .exp-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .exp-item{border-radius:15px;border:1px solid var(--line);background:var(--card);overflow:hidden}
 .exp-btn{
@@ -714,7 +739,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
 .exp-btn strong{font-size:13.5px;font-weight:700;display:block}
 .exp-btn small{font-size:11.6px;color:var(--muted);display:block;margin-top:1px}
 .exp-date{font-family:var(--font-mono)!important;font-size:10.3px;color:var(--accent);white-space:nowrap}
-.exp-body{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .3s var(--ease),opacity .22s ease}
+.exp-body{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .28s var(--ease),opacity .2s ease}
 .exp-item.open .exp-body{grid-template-rows:1fr;opacity:1}
 .exp-in{overflow:hidden;padding:0 13px}
 .exp-item.open .exp-in{padding-bottom:13px;border-top:1px solid var(--line)}
@@ -773,48 +798,47 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
 }
 .foot-langs button[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 
-/* ==================== DESKTOP-ONLY HOVER & SLOT ROLL ==================== */
+/* ==================== DESKTOP-ONLY SILKY HOVER STATES ==================== */
 @media (hover: hover) and (pointer: fine){
   .portrait:hover{transform:scale(1.05) rotate(-1.5deg)}
   .icon-ctrl:hover,.return-btn:hover{border-color:var(--line-2);color:var(--accent)}
-  .st-box:hover{border-color:var(--accent);transform:translateY(-2px)}
-  .qa-btn:hover{border-color:var(--line-2);transform:translateY(-1px)}
+  .st-box:hover{border-color:var(--accent);transform:translate3d(0,-2px,0)}
+  .qa-btn:hover{border-color:var(--line-2);transform:translate3d(0,-1px,0)}
   .bento-tile:hover{background:var(--surface);border-color:var(--line-2)}
-  .bento-tile:hover .bt-ic{color:var(--accent);border-color:rgba(235,75,31,.35);transform:scale(1.07)}
-  .bento-tile:hover .bt-arr{color:var(--fg);transform:translateX(-3px)}
-  html[dir="ltr"] .bento-tile:hover .bt-arr{transform:translateX(3px)}
+  .bento-tile:hover .bt-ic{color:var(--accent);border-color:rgba(235,75,31,.35);transform:scale(1.06)}
+  .bento-tile:hover .bt-arr{color:var(--fg);transform:translate3d(-3px,0,0)}
+  html[dir="ltr"] .bento-tile:hover .bt-arr{transform:translate3d(3px,0,0)}
   .row-btn:hover{background:var(--surface);border-color:var(--line-2)}
-  .row-btn:hover .row-ic{color:var(--accent);transform:scale(1.08)}
-  .row-btn:hover .row-arrow{color:var(--fg);transform:translateX(-4px)}
-  html[dir="ltr"] .row-btn:hover .row-arrow{transform:translateX(4px)}
-  .live-subify-card:hover{transform:translateY(-2px);border-color:rgba(43,196,164,.45);box-shadow:0 16px 36px -18px rgba(0,0,0,.6)}
-  .mini-prod:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.22);box-shadow:0 14px 32px -16px rgba(0,0,0,.55)}
+  .row-btn:hover .row-ic{color:var(--accent);transform:scale(1.06)}
+  .row-btn:hover .row-arrow{color:var(--fg);transform:translate3d(-4px,0,0)}
+  html[dir="ltr"] .row-btn:hover .row-arrow{transform:translate3d(4px,0,0)}
+  .live-subify-card:hover{transform:translate3d(0,-2px,0);border-color:rgba(43,196,164,.5)}
+  .mini-prod:hover{transform:translate3d(0,-2px,0);border-color:rgba(255,255,255,.24)}
   .mini-prod:hover::after{opacity:.52}
-  .qc-item:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .qc-item:hover{border-color:var(--accent);transform:translate3d(0,-1px,0)}
   .pill-btn:hover{opacity:.94;border-color:var(--line-2)}
 
-  /* Trigger Dual-Text Slot Roll on hover */
   .qa-btn:hover .roll-t > span:first-child,
   .bento-tile:hover .roll-t > span:first-child,
   .row-btn:hover .roll-t > span:first-child,
   .pill-btn:hover .roll-t > span:first-child{
-    transform:translateY(-115%);
+    transform:translate3d(0,-115%,0);
   }
   .qa-btn:hover .roll-t > span:last-child,
   .bento-tile:hover .roll-t > span:last-child,
   .row-btn:hover .roll-t > span:last-child,
   .pill-btn:hover .roll-t > span:last-child{
-    transform:translateY(0);
+    transform:translate3d(0,0,0);
   }
 }
 
 .toast{
-  position:fixed;bottom:22px;left:50%;transform:translate(-50%,12px);z-index:200;
+  position:fixed;bottom:22px;left:50%;transform:translate3d(-50%,12px,0);z-index:200;
   background:#141413;color:#FFFFFF;padding:9px 16px;border-radius:999px;
   font-size:12.5px;font-weight:600;opacity:0;pointer-events:none;
-  box-shadow:0 12px 30px -10px rgba(0,0,0,.35);transition:all .26s var(--spring);
+  box-shadow:0 12px 30px -10px rgba(0,0,0,.35);transition:transform .24s var(--spring),opacity .22s ease;
 }
-.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.show{opacity:1;transform:translate3d(-50%,0,0)}
 
 @media (max-width: 440px){
   body{padding:10px 10px 20px;align-items:flex-start}
@@ -826,7 +850,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
 }
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
-  .w-in{opacity:1!important;transform:none!important;filter:none!important}
+  .w-in{opacity:1!important;transform:none!important}
   .signature{clip-path:none!important}
 }
 </style>
@@ -836,13 +860,12 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
 
 <div class="card-scene">
   <main class="profile" id="card">
-    <!-- Liquid Glass Wave Layers (synchronized with radial clip-path!) -->
-    <div class="wave-blur-ring" id="waveBlur" aria-hidden="true"></div>
-    <div class="wave-color-ring" id="waveColor" aria-hidden="true"></div>
-    <div class="wave-rim-glow" id="waveRim" aria-hidden="true"></div>
+    <!-- Pure GPU Compositor Wave Ring & Rim Aura (ZERO backdrop-filter, ZERO mask-image!) -->
+    <div class="wave-ring" id="waveRing" aria-hidden="true"></div>
+    <div class="wave-rim" id="waveRim" aria-hidden="true"></div>
 
     <div class="card-surface" id="surface" data-screen="home">
-      <!-- ==================== MORPHING HEADER (SQUIRCLE + ROLE TICKER + THEME & LANG) ==================== -->
+      <!-- ==================== MORPHING HEADER ==================== -->
       <header class="identity">
         <div class="portrait" id="avatarHome" role="button" tabindex="0" aria-label="Home">
           <div class="portrait-in">
@@ -883,9 +906,8 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
       <!-- ==================== HORIZONTAL SLIDING STAGE ==================== -->
       <div class="stage" id="stage">
 
-        <!-- 1. FRONT HOME SCREEN (ORIGINAL AI-BUILDER MINI-BENTO + LIVE WIDGETS) -->
+        <!-- 1. FRONT HOME SCREEN -->
         <section class="screen active" id="screen-home" aria-label="Home">
-          <!-- Impact Stats Strip with Monospace Decode -->
           <div class="stats-strip">
             <button type="button" class="st-box" data-go="subify">
               <bdi data-decode="1,100+">1,100+</bdi>
@@ -901,7 +923,6 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
             </a>
           </div>
 
-          <!-- 3-Button Quick Action Bar -->
           <div class="qa-bar">
             <a class="qa-btn qa-hi" href="https://t.me/mobinbiback" target="_blank" rel="noopener">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11l5 2 2 6 3-4 5 4z"/><path d="M8 13l10-7"/></svg>
@@ -917,7 +938,6 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
             </a>
           </div>
 
-          <!-- Asymmetric Mini-Bento Navigation -->
           <div class="bento-nav">
             <button type="button" class="bento-tile" data-go="resume">
               <span class="bt-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg></span>
@@ -936,14 +956,12 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
             </button>
           </div>
 
-          <!-- Products & Open-Source Live Widgets -->
           <div class="sec-row">
             <h2 class="sec-h" data-k="sec.products">ساخته‌های من</h2>
             <button type="button" class="sec-more" data-go="projects" data-k="sec.allProj">همه 6 پروژه ↗</button>
           </div>
 
-          <!-- Full-Width Horizontal Live Subify Widget -->
-          <button type="button" class="live-subify-card" data-go="subify" data-hover-decode>
+          <button type="button" class="live-subify-card" data-go="subify">
             <div class="lsc-top">
               <div class="lsc-title">
                 <strong data-decode="Subify">Subify</strong>
@@ -958,9 +976,8 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
             </div>
           </button>
 
-          <!-- 2 Compact Product Cards Below: Vitrina + cpanel-mcp -->
           <div class="mini-prod-grid">
-            <button type="button" class="mini-prod" data-go="vitrina" data-hover-decode style="--mp-glow:#FF6200">
+            <button type="button" class="mini-prod" data-go="vitrina" style="--mp-glow:#FF6200">
               <div>
                 <strong data-decode="Vitrina">Vitrina</strong>
                 <small data-k="card.vitrinaSub">استودیوی 4K در مرورگر</small>
@@ -971,7 +988,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
               </div>
             </button>
 
-            <button type="button" class="mini-prod" data-go="cpanel" data-hover-decode style="--mp-glow:#7C5CFF">
+            <button type="button" class="mini-prod" data-go="cpanel" style="--mp-glow:#7C5CFF">
               <div>
                 <strong data-decode="cpanel-mcp">cpanel-mcp</strong>
                 <small data-k="card.mcpSub">اتصال AI به سی‌پنل</small>
@@ -1339,22 +1356,23 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
   var T = {"fa": {"metaTitle": "مبین بی‌باک | مهندس فول استک هوش مصنوعی و رشد", "name": "مبین بی‌باک", "roles": ["مهندس فول استک هوش مصنوعی و رشد", "معمار ایجنت‌های AI و سرورهای MCP", "متخصص سئو تکنیکال و AEO / GEO"], "back": "بازگشت", "avail": "آماده همکاری ریموت", "st.subify": "کاربر Subify", "st.exp": "سال تجربه", "st.gh": "ستاره گیت‌هاب", "qa.tg": "تلگرام", "qa.pdf": "دانلود PDF", "qa.gh": "گیت‌هاب", "nav.resume": "رزومه و سوابق", "nav.resumeSub": "8 سال تجربه و PDF", "nav.about": "درباره من", "nav.aboutSub": "داستان و استک من", "nav.contact": "همکاری و پیام مستقیم", "nav.contactSub": "تلگرام، ایمیل، تماس و QR", "sec.products": "ساخته‌های من", "sec.allProj": "همه 6 پروژه ↗", "card.subifySub": "زیرنویس و دوبله زنده یوتیوب با هوش مصنوعی", "card.subifyLive": "زیرنویس زنده بدون توقف ویدیو", "card.vitrinaSub": "استودیوی 4K در مرورگر", "card.mcpSub": "اتصال AI به سی‌پنل", "sub.title": "زیرنویس و دوبله زنده یوتیوب با Subify", "sub.intro": "برای حل مشکل زبان توی ویدیوهای آموزشی یوتیوب، کل اکوسیستم Subify رو یک‌تنه ساختم: وب‌اپ Next.js و TypeScript، افزونه Manifest V3 کروم و فایرفاکس، بک‌اند پرداخت PHP، ربات تلگرام و صفحات چندزبانه برای گوگل و موتورهای هوش مصنوعی", "sub.f1": "1,100+ کاربر فعال", "sub.f2": "86.1+ ساعت ویدیو", "sub.f3": "اسپانسر NetArz", "sub.demoHint": "زبان زیرنویس رو عوض کن و زنده تست کن", "sub.line.fa": "الان داری دموی زنده زیرنویس و دوبله Subify رو می‌بینی، بدون توقف ویدیو", "sub.line.en": "You are testing Subify live subtitle and AI dubbing sync right inside this card", "sub.line.es": "Estás probando los subtítulos y el doblaje en vivo de Subify dentro de esta tarjeta", "sub.btnSite": "وب‌سایت Subify", "sub.btnBot": "ربات تلگرام Subify", "vit.title": "استودیوی طراحی 4K ویترینا", "vit.intro": "یه استودیوی بدون وابستگی و کاملاً محلی روی HTML5 Canvas و IndexedDB نوشتم که لوگو و فونت‌های فارسی و انگلیسی برند رو توی مرورگر نگه می‌داره و خروجی 2K/4K و زیپ دسته‌ای بدون هزینه سرور می‌سازه", "vit.f1": "خروجی 2K و 4K", "vit.f2": "متن‌باز AGPL-3.0", "vit.f3": "28+ قالب اختصاصی", "vit.demoHint": "تم بوم 4K رو همین‌جا عوض کن", "vit.btnDemo": "تست دموی زنده Vitrina", "vit.btnRepo": "مخزن گیت‌هاب Vitrina", "mcp.title": "سرور متن‌باز cpanel-mcp", "mcp.intro": "یه سرور Model Context Protocol بدون وابستگی و Claude Skill ساختم تا ایجنت‌های هوش مصنوعی بدون دردسر SSH مستقیم از طریق cPanel UAPI فایل‌ها، دیتابیس‌ها و بکاپ‌های هاست رو مدیریت کنن", "mcp.f1": "بدون وابستگی خارجی", "mcp.f2": "اتصال مستقیم UAPI", "mcp.f3": "سازگار با Claude Code", "mcp.btnRepo": "مخزن گیت‌هاب cpanel-mcp", "ct.title": "همکاری و پیام مستقیم", "ct.intro": "آماده همکاری ریموت و پروژه‌ای با تیم‌های ایران و خارج هستم، سریع‌ترین راه تلگرام یا ایمیله و معمولاً خیلی زود جواب می‌دم", "ct.f1": "ریموت و پروژه‌ای", "ct.f2": "هماهنگ با ساعت CET", "ct.f3": "پاسخ سریع", "ct.tg": "تلگرام مستقیم", "ct.mail": "کپی ایمیل", "ct.call": "تماس مستقیم", "ct.li": "پروفایل لینکدین", "ct.formTitle": "پیام سریع بفرست", "ct.namePh": "اسمت چیه؟", "ct.replyPh": "آیدی تلگرام یا ایمیلت", "ct.bodyPh": "کوتاه بگو روی چی کار کنیم", "ct.sendTg": "ارسال در تلگرام ↗", "ct.sendMail": "ارسال با ایمیل ↗", "ct.qrTitle": "اسکن کن و همین کارت رو باز کن", "ct.copyUrl": "کپی لینک صفحه", "cv.title": "رزومه و سوابق کاری", "cv.intro": "حدود 8 ساله وسط مهندسی وب، ایجنت‌های هوش مصنوعی و سئو تکنیکال کار می‌کنم و یک‌تنه محصول رو از کد تا کاربر واقعی می‌رسونم", "cv.pdfFa": "دانلود PDF فارسی", "cv.pdfEn": "دانلود PDF انگلیسی", "cv.expH": "مسیر کاری", "cv.stackH": "استک فنی", "cv.eduH": "تحصیلات و مدارک", "cv.langH": "زبان‌ها", "e1.org": "Subify", "e1.role": "بنیان‌گذار و مهندس فول استک AI", "e1.date": "2025 تا الان", "e1.b1": "ساخت و رشد SaaS زیرنویس و دوبله تا 1,100+ کاربر (600+ افزونه، 500+ وب) و 86.1+ ساعت ویدیو با Next.js، TypeScript، PHP و ربات تلگرام", "e1.b2": "سئو تکنیکال، کشینگ سریع، صفحات چندزبانه و اسکیمای JSON-LD برای گوگل و ارجاع در ChatGPT و Perplexity", "e1.b3": "رشد ارگانیک از استور مرورگرها و جذب اسپانسر تجاری NetArz", "e2.org": "MOPO", "e2.role": "بنیان‌گذار و کارگردان خلاقیت AI", "e2.date": "ژوئن 2025 تا الان", "e2.b1": "طراحی ورک‌فلوهای چندمرجعی روی Google Flow، Veo، Kling، Seedance و MiniMax برای حفظ دقیق فرم لباس و هویت کاراکتر", "e2.b2": "ساخت استودیوی Vitrina برای تولید سریع استوری، پست و کاروسل کنار سیستم محتوایی 90 روزه", "e3.org": "موسسه آموزشی اسپیران", "e3.role": "مدیر سایت، سئو تکنیکال و محتوای دوزبانه", "e3.date": "ژوئن 2024 تا الان", "e3.b1": "مدیریت معماری سایت، سئو تکنیکال و تولید محتوای فارسی و اسپانیایی در حوزه تحصیل بین‌الملل", "e3.b2": "ساخت فرم‌های اختصاصی مشاوره، دریافت دیجیتال مدارک و تولید خودکار اسناد مراجعین", "e4.org": "Unitic (Alalink)", "e4.role": "کارآموز وب‌اسکرپینگ و اتوماسیون", "e4.date": "2024", "e4.b1": "نوشتن اسکرپرهای پایتون و پارسرهای DOM برای استخراج و ساختاردهی دیتای دانشگاه‌ها و اساتید", "e4.b2": "ساخت پایپ‌لاین‌های چندمرحله‌ای n8n برای همگام‌سازی و آپدیت مستمر دیتابیس", "e5.org": "Ultrapanel | Followeriha", "e5.role": "توسعه‌دهنده وردپرس و مدیر رشد", "e5.date": "2021 تا 2024", "e5.b1": "طراحی و مدیریت پلتفرم خدمات دیجیتال روی وردپرس با درگاه پرداخت آنلاین و پردازش خودکار سفارش‌ها", "e5.b2": "تحلیل رفتار کاربرها برای ساده‌تر کردن صفحه پرداخت و بیشتر کردن خریدهای تکراری", "e6.org": "Ace Movies", "e6.role": "مدیر وب و اتوماسیون پایتون", "e6.date": "2019 تا 2024", "e6.b1": "ساخت پایپ‌لاین‌های پایتون برای زیرنویس، تغییر نام دسته‌ای و FFmpeg که زمان انتشار روزانه رو 70 درصد کم کرد", "e6.b2": "مدیریت زیرساخت انتشار، کشینگ سرور و سلامت سئو تکنیکال برای سایت رسانه‌ای پرترافیک", "edu1.t": "کارشناسی حقوق (LL.B.)", "edu1.m": "دانشگاه آزاد اسلامی تبریز، 2022 تا 2026", "edu2.t": "دیپلم ادبیات و علوم انسانی", "edu2.m": "دبیرستان نمونه دولتی استاد شهریار تبریز، معدل 17.47", "ct1": "Prompt Engineering (Google)", "ct2": "Prompt Engineering & Agentic Workflows (Claude / Anthropic)", "ct3": "برنامه‌نویسی جامع پایتون (مکتب‌خونه، 2025)", "ct4": "دوره پایتون (فرادرس، 2025)", "lg.fa": "فارسی", "lg.az": "ترکی آذربایجانی", "lg.tr": "ترکی استانبولی", "lg.en": "انگلیسی", "lg.es": "اسپانیایی", "lv.nat": "مادری", "lv.c1": "C1 پیشرفته", "lv.b2": "B2 فوق‌متوسط", "lv.b1": "B1 متوسط", "pr.title": "پروژه‌ها و ابزارهای متن‌باز", "pr.intro": "محصولاتی که خودم از ایده تا انتشار ساختم، از SaaS و ابزارهای متن‌باز گرفته تا پایپ‌لاین‌های ویدیو و اتوماسیون", "pr.subDesc": "زیرنویس و دوبله زنده یوتیوب با 1,100+ کاربر", "pr.vitDesc": "استودیوی 4K طراحی پست و استوری توی مرورگر", "pr.mcpDesc": "اتصال مستقیم ایجنت AI به سی‌پنل بدون SSH", "pr.mopoName": "MOPO و Radepa Mag", "pr.mopoDesc": "ویدیوهای فشن و ریلزهای مستند با قفل لباس و چهره", "pr.valName": "پایپ‌لاین اعتبارسنجی محتوا", "pr.valDesc": "تولید خودکار با Python و n8n و چک کردن فکت‌ها قبل از وردپرس", "pr.spaDesc": "سایت سبک و رایگان برای یادگیری قدم‌به‌قدم اسپانیایی", "ab.title": "مبین بی‌باک", "ab.sub": "Mobin Bibak", "ab.p1": "من مبین بی‌باکم، مهندس فول استک هوش مصنوعی و رشد محصول از تبریز و حدود 8 ساله وسط کدنویسی وب، اتوماسیون‌های هوشمند و سئو تکنیکال کار می‌کنم", "ab.h1": "چرا تیم‌ها با من کار می‌کنن", "ab.c1": "به جای هماهنگ کردن برنامه‌نویس، سئوکار و تیم اتوماسیون، هر سه لایه یک‌جا بسته می‌شه", "ab.c2": "توسعه کامل Next.js، TypeScript، PHP، Python و افزونه‌های مرورگر", "ab.c3": "ساخت ایجنت‌های MCP، پایپ‌لاین‌های n8n و سئو/GEO برای گوگل و ChatGPT", "ab.h2": "ساعت زنده و دسترسی", "ab.ir": "تبریز، ایران", "ab.eu": "اروپا (CET)", "ab.h3": "لینک‌های شخصی", "ab.chTitle": "چنل شخصی تلگرام", "ab.chDesc": "ایده‌ها و تجربه‌هام با هوش مصنوعی", "foot.tbz": "تبریز", "toast.mail": "ایمیل کپی شد: mobinbiback@gmail.com", "toast.url": "لینک صفحه کپی شد", "toast.pdf": "نسخه چاپی PDF باز شد"}, "en": {"metaTitle": "Mobin Bibak | Full Stack AI & Growth Engineer", "name": "Mobin Bibak", "roles": ["Full Stack AI & Growth Engineer", "AI Agent & MCP Server Builder", "Technical SEO & AEO / GEO Specialist"], "back": "Back", "avail": "Open to remote", "st.subify": "Subify users", "st.exp": "Years building", "st.gh": "GitHub stars", "qa.tg": "Telegram", "qa.pdf": "Resume PDF", "qa.gh": "GitHub", "nav.resume": "Resume & CV", "nav.resumeSub": "8y track & PDFs", "nav.about": "About me", "nav.aboutSub": "Story & stack", "nav.contact": "Hire & direct message", "nav.contactSub": "Telegram, email, call & QR", "sec.products": "Built & shipped", "sec.allProj": "All 6 projects ↗", "card.subifySub": "Live AI subtitle translation & dubbing", "card.subifyLive": "Live subtitle sync without pausing", "card.vitrinaSub": "4K browser studio", "card.mcpSub": "AI to cPanel UAPI", "sub.title": "Subify Live AI Subtitles & Dubbing", "sub.intro": "Built the entire ecosystem myself so anyone can watch foreign tutorials without language barriers: Next.js and TypeScript web app, Manifest V3 Chrome/Firefox extensions, PHP billing backend, Telegram bot and multilingual JSON-LD pages for Google and AI search", "sub.f1": "1,100+ active users", "sub.f2": "86.1+ video hours", "sub.f3": "Sponsored by NetArz", "sub.demoHint": "Switch subtitle language to test live", "sub.line.fa": "الان داری دموی زنده زیرنویس و دوبله Subify رو می‌بینی، بدون توقف ویدیو", "sub.line.en": "You are testing Subify live subtitle and AI dubbing sync right inside this card", "sub.line.es": "Estás probando los subtítulos y el doblaje en vivo de Subify dentro de esta tarjeta", "sub.btnSite": "Visit Subify", "sub.btnBot": "Subify Telegram Bot", "vit.title": "Vitrina 4K Browser Studio", "vit.intro": "Engineered a zero dependency client side design studio on HTML5 Canvas and IndexedDB that stores brand logos and Persian/English fonts locally and exports crisp 2K/4K PNGs and batch ZIPs with zero server cost", "vit.f1": "2K & 4K PNG export", "vit.f2": "AGPL-3.0 open source", "vit.f3": "28+ custom templates", "vit.demoHint": "Tap a swatch to re-theme the 4K canvas", "vit.btnDemo": "Try Vitrina Live Demo", "vit.btnRepo": "Vitrina GitHub Repo", "mcp.title": "cpanel-mcp Open Source Server", "mcp.intro": "Created a zero dependency Model Context Protocol server and Claude Skill so AI coding agents can inspect, edit and back up cPanel hosting files and databases directly via UAPI without touching SSH", "mcp.f1": "Zero dependencies", "mcp.f2": "Direct cPanel UAPI", "mcp.f3": "Claude Code ready", "mcp.btnRepo": "cpanel-mcp on GitHub", "ct.title": "Hire & Direct Contact", "ct.intro": "Open to remote roles and focused freelance builds, fastest way to reach me is Telegram or email and I usually reply quickly", "ct.f1": "Remote & freelance", "ct.f2": "CET hours aligned", "ct.f3": "Quick reply", "ct.tg": "Telegram DM", "ct.mail": "Copy Email", "ct.call": "Direct Call", "ct.li": "LinkedIn Profile", "ct.formTitle": "Send a quick note", "ct.namePh": "Your name", "ct.replyPh": "Your @telegram or email", "ct.bodyPh": "Tell me briefly what we are building", "ct.sendTg": "Send on Telegram ↗", "ct.sendMail": "Send via Email ↗", "ct.qrTitle": "Scan to open this card", "ct.copyUrl": "Copy page link", "cv.title": "Resume & Experience", "cv.intro": "Around 8 years shipping web apps, AI agents and technical SEO, taking ideas from first commit to real users without waiting on four teams", "cv.pdfFa": "Persian PDF", "cv.pdfEn": "English PDF", "cv.expH": "Experience", "cv.stackH": "Tech Stack", "cv.eduH": "Education & Certs", "cv.langH": "Languages", "e1.org": "Subify", "e1.role": "Founder & Full Stack AI Engineer", "e1.date": "2025 to now", "e1.b1": "Built and scaled an AI subtitle and dubbing SaaS to 1,100+ users (600+ extensions, 500+ web) and 86.1+ hours across Next.js, TypeScript, PHP and Telegram", "e1.b2": "Shipped semantic HTML, fast caching, multilingual pages and JSON-LD schema for Google rankings and ChatGPT/Perplexity citations", "e1.b3": "Grew organic acquisition via browser extension stores and landed NetArz as commercial sponsor", "e2.org": "MOPO", "e2.role": "Founder & AI Creative Director", "e2.date": "Jun 2025 to now", "e2.b1": "Built repeatable multi reference prompting workflows across Google Flow, Veo, Kling, Seedance and MiniMax to lock garment geometry and character identity", "e2.b2": "Architected Vitrina for browser based Story, Post and Carousel creation paired with a 90 day persona content system", "e3.org": "Espiran Education", "e3.role": "Website Manager, Technical SEO & Bilingual Content", "e3.date": "Jun 2024 to now", "e3.b1": "Manage site architecture, technical SEO and Persian/Spanish content across international education", "e3.b2": "Built custom consultation intake forms, digital workflows and automated client document generators to lift lead conversion", "e4.org": "Unitic (Alalink)", "e4.role": "Web Scraping & Automation Intern", "e4.date": "2024", "e4.b1": "Wrote Python scrapers and DOM parsers to extract, clean and structure university and faculty datasets", "e4.b2": "Built multi step n8n pipelines to validate, sync and keep databases continuously fresh", "e5.org": "Ultrapanel | Followeriha", "e5.role": "WordPress Developer & Growth Manager", "e5.date": "2021 to 2024", "e5.b1": "Built and ran a WordPress digital services platform with integrated online payments and automated order fulfillment", "e5.b2": "Analyzed user behavior to remove checkout friction, improve page speed and boost repeat purchases", "e6.org": "Ace Movies", "e6.role": "Web Administrator & Python Automation", "e6.date": "2019 to 2024", "e6.b1": "Built Python and FFmpeg automation for subtitle muxing, batch renaming and encoding, cutting daily publishing time by 70 percent", "e6.b2": "Managed publishing infrastructure, server caching and technical SEO health for a high traffic media site", "edu1.t": "Bachelor of Laws (LL.B.)", "edu1.m": "Islamic Azad University of Tabriz, 2022 to 2026", "edu2.t": "High School Diploma, Humanities", "edu2.m": "Ostad Shahriar Exemplary High School, GPA 17.47/20", "ct1": "Prompt Engineering (Google)", "ct2": "Prompt Engineering & Agentic Workflows (Claude / Anthropic)", "ct3": "Comprehensive Python Programming (Maktabkhooneh, 2025)", "ct4": "Python Programming Course (Faradars, 2025)", "lg.fa": "Persian", "lg.az": "Azerbaijani Turkish", "lg.tr": "Turkish", "lg.en": "English", "lg.es": "Spanish", "lv.nat": "Native", "lv.c1": "C1 Advanced", "lv.b2": "B2 Upper Int", "lv.b1": "B1 Intermediate", "pr.title": "Projects & Open Source", "pr.intro": "Real products built from scratch to production, spanning AI SaaS, open source tools, generative video and automation", "pr.subDesc": "Live AI subtitle translation & dubbing with 1,100+ users", "pr.vitDesc": "Zero dependency 4K browser studio for social media", "pr.mcpDesc": "Connect AI agents directly to cPanel via UAPI", "pr.mopoName": "MOPO & Radepa Mag", "pr.mopoDesc": "Fashion campaigns and documentary Reels with locked garments", "pr.valName": "Fact Checked Content Pipeline", "pr.valDesc": "Python, n8n and Claude drafting verified against raw JSON", "pr.spaDesc": "Lightweight free web app for learning Spanish step by step", "ab.title": "Mobin Bibak", "ab.sub": "مبین بی‌باک", "ab.p1": "I am Mobin Bibak, a Full Stack AI and Growth Engineer based in Tabriz with around 8 years building web products, AI automation workflows and technical SEO systems", "ab.h1": "Why teams work with me", "ab.c1": "One builder covering engineering, automation and SEO without juggling three teams", "ab.c2": "Full stack shipping across Next.js, TypeScript, PHP, Python and browser extensions", "ab.c3": "MCP servers, n8n workflows and AEO/GEO built for Google and ChatGPT", "ab.h2": "Live clocks & availability", "ab.ir": "Tabriz, Iran", "ab.eu": "Europe (CET)", "ab.h3": "Personal channels", "ab.chTitle": "Personal Telegram Channel", "ab.chDesc": "Notes, workflows and real AI experiments", "foot.tbz": "TBZ", "toast.mail": "Email copied: mobinbiback@gmail.com", "toast.url": "Page link copied", "toast.pdf": "Opening print ready PDF"}, "es": {"metaTitle": "Mobin Bibak | Ingeniero Full Stack de IA y Crecimiento", "name": "Mobin Bibak", "roles": ["Ingeniero Full Stack de IA y Crecimiento", "Creador de Agentes IA y Servidores MCP", "Especialista en SEO Técnico y AEO / GEO"], "back": "Volver", "avail": "Disponible remoto", "st.subify": "Usuarios Subify", "st.exp": "Años creando", "st.gh": "Estrellas GitHub", "qa.tg": "Telegram", "qa.pdf": "CV en PDF", "qa.gh": "GitHub", "nav.resume": "Currículum", "nav.resumeSub": "8 años y PDFs", "nav.about": "Sobre mí", "nav.aboutSub": "Historia y stack", "nav.contact": "Contacto y mensaje directo", "nav.contactSub": "Telegram, correo, llamada y QR", "sec.products": "Mis productos", "sec.allProj": "Ver los 6 proyectos ↗", "card.subifySub": "Subtítulos y doblaje con IA en vivo", "card.subifyLive": "Subtítulos en vivo sin pausar", "card.vitrinaSub": "Estudio 4K en navegador", "card.mcpSub": "IA directa a cPanel", "sub.title": "Subify: Subtítulos y doblaje con IA", "sub.intro": "Construí todo el ecosistema para ver vídeos extranjeros sin barreras de idioma: web app en Next.js y TypeScript, extensiones Manifest V3, backend de pagos en PHP, bot de Telegram y páginas multilingües con JSON-LD", "sub.f1": "1,100+ usuarios activos", "sub.f2": "86.1+ horas de vídeo", "sub.f3": "Patrocinio NetArz", "sub.demoHint": "Cambia el idioma del subtítulo para probarlo", "sub.line.fa": "الان داری دموی زنده زیرنویس و دوبله Subify رو می‌بینی، بدون توقف ویدیو", "sub.line.en": "You are testing Subify live subtitle and AI dubbing sync right inside this card", "sub.line.es": "Estás probando los subtítulos y el doblaje en vivo de Subify dentro de esta tarjeta", "sub.btnSite": "Abrir Subify", "sub.btnBot": "Bot de Telegram", "vit.title": "Estudio 4K Vitrina", "vit.intro": "Creé un estudio local sin dependencias sobre HTML5 Canvas e IndexedDB que guarda logos y fuentes en el navegador y exporta PNGs 2K/4K y ZIPs por lotes sin coste de servidor", "vit.f1": "Exportación 2K y 4K", "vit.f2": "Código abierto AGPL-3.0", "vit.f3": "28+ plantillas", "vit.demoHint": "Toca un color para cambiar el lienzo 4K", "vit.btnDemo": "Probar demo en vivo", "vit.btnRepo": "Repositorio en GitHub", "mcp.title": "Servidor MCP cpanel-mcp", "mcp.intro": "Desarrollé un servidor Model Context Protocol sin dependencias y Claude Skill para que agentes de IA gestionen archivos, bases de datos y backups por cPanel UAPI sin SSH", "mcp.f1": "Cero dependencias", "mcp.f2": "cPanel UAPI directo", "mcp.f3": "Listo para Claude Code", "mcp.btnRepo": "cpanel-mcp en GitHub", "ct.title": "Contacto y mensaje directo", "ct.intro": "Disponible para equipos remotos y proyectos, la forma más rápida de hablar conmigo es Telegram o correo", "ct.f1": "Remoto y proyectos", "ct.f2": "Horario CET compatible", "ct.f3": "Respuesta rápida", "ct.tg": "Telegram directo", "ct.mail": "Copiar correo", "ct.call": "Llamada directa", "ct.li": "Perfil LinkedIn", "ct.formTitle": "Envía un mensaje rápido", "ct.namePh": "Tu nombre", "ct.replyPh": "Tu @telegram o correo", "ct.bodyPh": "Cuéntame en breve qué quieres construir", "ct.sendTg": "Enviar por Telegram ↗", "ct.sendMail": "Enviar por Correo ↗", "ct.qrTitle": "Escanea para abrir esta tarjeta", "ct.copyUrl": "Copiar enlace", "cv.title": "Currículum y experiencia", "cv.intro": "Unos 8 años uniendo desarrollo web, agentes de IA y SEO técnico, llevando ideas a producción sin depender de cuatro equipos", "cv.pdfFa": "PDF Persa", "cv.pdfEn": "PDF Inglés", "cv.expH": "Experiencia", "cv.stackH": "Stack técnico", "cv.eduH": "Estudios y certificados", "cv.langH": "Idiomas", "e1.org": "Subify", "e1.role": "Fundador e Ingeniero Full Stack de IA", "e1.date": "2025 a hoy", "e1.b1": "Construí y escalé un SaaS de subtítulos y doblaje hasta 1,100+ usuarios y 86.1+ horas con Next.js, TypeScript, PHP y Telegram", "e1.b2": "HTML semántico, caché rápida, páginas multilingües y JSON-LD para Google y citas en IA", "e1.b3": "Crecimiento orgánico desde tiendas de extensiones y patrocinio de NetArz", "e2.org": "MOPO", "e2.role": "Fundador y Director Creativo de IA", "e2.date": "Jun 2025 a hoy", "e2.b1": "Flujos multirreferencia en Google Flow, Veo, Kling, Seedance y MiniMax manteniendo prendas e identidad", "e2.b2": "Arquitecté Vitrina para producir Stories, Posts y Carruseles con sistema de 90 días", "e3.org": "Espiran Education", "e3.role": "Responsable Web, SEO Técnico y Contenido", "e3.date": "Jun 2024 a hoy", "e3.b1": "Gestiono arquitectura web, SEO técnico y contenido persa/español en educación internacional", "e3.b2": "Formularios de consulta, flujos digitales y generadores automáticos de documentos", "e4.org": "Unitic (Alalink)", "e4.role": "Becario en Scraping y Automatización", "e4.date": "2024", "e4.b1": "Scrapers Python y parsers DOM para estructurar datos universitarios complejos", "e4.b2": "Pipelines multipaso en n8n para validar y mantener bases de datos actualizadas", "e5.org": "Ultrapanel | Followeriha", "e5.role": "Desarrollador WordPress y Growth", "e5.date": "2021 a 2024", "e5.b1": "Tienda de servicios digitales en WordPress con pagos online y pedidos automáticos", "e5.b2": "Optimización de checkout, velocidad de carga y retención de clientes", "e6.org": "Ace Movies", "e6.role": "Administrador Web y Automatización Python", "e6.date": "2019 a 2024", "e6.b1": "Scripts Python y FFmpeg que redujeron un 70 por ciento el tiempo diario de publicación", "e6.b2": "Infraestructura de publicación, caché y salud de SEO técnico", "edu1.t": "Grado en Derecho (LL.B.)", "edu1.m": "Universidad Islámica Azad de Tabriz, 2022 a 2026", "edu2.t": "Bachillerato en Humanidades", "edu2.m": "Instituto Ostad Shahriar, nota 17.47/20", "ct1": "Prompt Engineering (Google)", "ct2": "Prompt Engineering y Flujos Agénticos (Claude / Anthropic)", "ct3": "Python Integral (Maktabkhooneh, 2025)", "ct4": "Curso de Python (Faradars, 2025)", "lg.fa": "Persa", "lg.az": "Turco Azerbaiyano", "lg.tr": "Turco", "lg.en": "Inglés", "lg.es": "Español", "lv.nat": "Nativo", "lv.c1": "C1 Avanzado", "lv.b2": "B2 Alto", "lv.b1": "B1 Intermedio", "pr.title": "Proyectos y código abierto", "pr.intro": "Productos reales llevados a producción, desde SaaS de IA y herramientas open source hasta vídeo generativo y automatización", "pr.subDesc": "Subtítulos y doblaje con IA con 1,100+ usuarios", "pr.vitDesc": "Estudio open source 4K en el navegador", "pr.mcpDesc": "Conecta agentes de IA directo a cPanel por UAPI", "pr.mopoName": "MOPO y Radepa Mag", "pr.mopoDesc": "Campañas de moda y Reels documentales con prendas estables", "pr.valName": "Pipeline de contenido validado", "pr.valDesc": "Python, n8n y Claude verificados frente al JSON fuente", "pr.spaDesc": "Web app ligera y gratis para aprender español", "ab.title": "Mobin Bibak", "ab.sub": "مبین بی‌باک", "ab.p1": "Soy Mobin Bibak, ingeniero Full Stack de IA y crecimiento desde Tabriz con unos 8 años construyendo productos web, automatizaciones y SEO técnico", "ab.h1": "Por qué trabajar conmigo", "ab.c1": "Un solo perfil cubre programación, automatización y SEO sin depender de tres equipos", "ab.c2": "Desarrollo completo con Next.js, TypeScript, PHP, Python y extensiones", "ab.c3": "Servidores MCP, flujos n8n y AEO/GEO pensados para Google y ChatGPT", "ab.h2": "Reloj en vivo y disponibilidad", "ab.ir": "Tabriz, Irán", "ab.eu": "Europa (CET)", "ab.h3": "Canales personales", "ab.chTitle": "Canal personal de Telegram", "ab.chDesc": "Ideas y experimentos reales con IA", "foot.tbz": "TBZ", "toast.mail": "Correo copiado: mobinbiback@gmail.com", "toast.url": "Enlace copiado", "toast.pdf": "Abriendo vista PDF"}, "tr": {"metaTitle": "Mobin Bibak | Full Stack Yapay Zekâ ve Büyüme Mühendisi", "name": "Mobin Bibak", "roles": ["Full Stack AI ve Büyüme Mühendisi", "Yapay Zekâ Ajanı ve MCP Geliştirici", "Teknik SEO ve AEO / GEO Uzmanı"], "back": "Geri", "avail": "Uzaktan açık", "st.subify": "Subify kullanıcısı", "st.exp": "Yıl deneyim", "st.gh": "GitHub yıldızı", "qa.tg": "Telegram", "qa.pdf": "PDF CV", "qa.gh": "GitHub", "nav.resume": "Özgeçmiş", "nav.resumeSub": "8 yıl ve PDF", "nav.about": "Hakkımda", "nav.aboutSub": "Hikâye ve yığın", "nav.contact": "İletişim ve hızlı mesaj", "nav.contactSub": "Telegram, e-posta, arama ve QR", "sec.products": "Ürünlerim", "sec.allProj": "Tüm 6 proje ↗", "card.subifySub": "Canlı AI altyazı çevirisi ve dublaj", "card.subifyLive": "Videoyu durdurmadan canlı altyazı", "card.vitrinaSub": "4K tarayıcı stüdyosu", "card.mcpSub": "AI’dan cPanel’e", "sub.title": "Subify Canlı AI Altyazı ve Dublaj", "sub.intro": "Yabancı videoları dil engeli olmadan izlemek için tüm ekosistemi tek başıma kurdum: Next.js/TypeScript web uygulaması, Manifest V3 eklentileri, PHP ödeme sistemi, Telegram botu ve JSON-LD sayfaları", "sub.f1": "1,100+ aktif kullanıcı", "sub.f2": "86.1+ saat video", "sub.f3": "NetArz sponsorluğu", "sub.demoHint": "Altyazı dilini değiştirip canlı test et", "sub.line.fa": "الان داری دموی زنده زیرنویس و دوبله Subify رو می‌بینی، بدون توقف ویدیو", "sub.line.en": "You are testing Subify live subtitle and AI dubbing sync right inside this card", "sub.line.es": "Estás probando los subtítulos y el doblaje en vivo de Subify dentro de esta tarjeta", "sub.btnSite": "Subify’ı Aç", "sub.btnBot": "Subify Telegram Botu", "vit.title": "Vitrina 4K Tarayıcı Stüdyosu", "vit.intro": "HTML5 Canvas ve IndexedDB ile marka logolarını ve fontlarını yerel saklayan, sıfır sunucu maliyetiyle 2K/4K PNG ve toplu ZIP çıkaran açık kaynak stüdyo geliştirdim", "vit.f1": "2K ve 4K PNG çıktı", "vit.f2": "AGPL-3.0 açık kaynak", "vit.f3": "28+ özel şablon", "vit.demoHint": "4K tuval rengini buradan değiştir", "vit.btnDemo": "Vitrina Canlı Demo", "vit.btnRepo": "Vitrina GitHub Deposu", "mcp.title": "cpanel-mcp Açık Kaynak Sunucusu", "mcp.intro": "SSH olmadan cPanel UAPI üzerinden dosya, veritabanı ve yedek yöneten sıfır bağımlılıklı Model Context Protocol sunucusu ve Claude Skill geliştirdim", "mcp.f1": "Sıfır bağımlılık", "mcp.f2": "Doğrudan cPanel UAPI", "mcp.f3": "Claude Code uyumlu", "mcp.btnRepo": "GitHub’da cpanel-mcp", "ct.title": "İletişim ve hızlı mesaj", "ct.intro": "Uzaktan ve proje bazlı çalışmalara açığım, en hızlı iletişim yolu Telegram veya e-posta", "ct.f1": "Uzaktan ve proje bazlı", "ct.f2": "CET saat uyumlu", "ct.f3": "Hızlı dönüş", "ct.tg": "Telegram DM", "ct.mail": "E-posta kopyala", "ct.call": "Doğrudan ara", "ct.li": "LinkedIn profili", "ct.formTitle": "Hızlı mesaj gönder", "ct.namePh": "Adın", "ct.replyPh": "@telegram veya e-postan", "ct.bodyPh": "Kısaca ne yapmak istediğini yaz", "ct.sendTg": "Telegram’dan Gönder ↗", "ct.sendMail": "E-posta ile Gönder ↗", "ct.qrTitle": "Bu kartı açmak için tara", "ct.copyUrl": "Sayfa linkini kopyala", "cv.title": "Özgeçmiş ve deneyim", "cv.intro": "Yaklaşık 8 yıldır web, AI ajanları ve teknik SEO kesişiminde çalışıyorum, fikirden gerçek kullanıcıya ürünü tek elde çıkarıyorum", "cv.pdfFa": "Farsça PDF", "cv.pdfEn": "İngilizce PDF", "cv.expH": "Deneyim", "cv.stackH": "Teknik yığın", "cv.eduH": "Eğitim ve sertifikalar", "cv.langH": "Diller", "e1.org": "Subify", "e1.role": "Kurucu ve Full Stack AI Mühendisi", "e1.date": "2025’ten beri", "e1.b1": "Next.js, TypeScript, PHP ve Telegram ile 1,100+ kullanıcı ve 86.1+ saat videoya ulaşan AI SaaS kurup büyüttüm", "e1.b2": "Google sıralaması ve yapay zekâ alıntıları için semantik HTML, hızlı önbellek ve JSON-LD geliştirdim", "e1.b3": "Eklenti mağazalarından organik büyüme ve NetArz ticari sponsorluğu sağladım", "e2.org": "MOPO", "e2.role": "Kurucu ve AI Kreatif Direktörü", "e2.date": "Haz 2025’ten beri", "e2.b1": "Google Flow, Veo, Kling, Seedance ve MiniMax ile kıyafet ve yüz tutarlılığını koruyan akışlar kurdum", "e2.b2": "Tarayıcı tabanlı Vitrina stüdyosunu ve 90 günlük içerik sistemini tasarladım", "e3.org": "Espiran Education", "e3.role": "Web Yöneticisi, Teknik SEO ve İçerik", "e3.date": "Haz 2024’ten beri", "e3.b1": "Uluslararası eğitim alanında site mimarisi, teknik SEO ve Farsça/İspanyolca içerik yönetiyorum", "e3.b2": "Özel danışmanlık formları, dijital başvuru akışları ve otomatik belge üreticiler yaptım", "e4.org": "Unitic (Alalink)", "e4.role": "Web Scraping ve Otomasyon Stajyeri", "e4.date": "2024", "e4.b1": "Üniversite ve akademisyen verilerini temizleyen Python scraper ve DOM ayrıştırıcıları yazdım", "e4.b2": "Veritabanını güncel tutan çok adımlı n8n akışları kurdum", "e5.org": "Ultrapanel | Followeriha", "e5.role": "WordPress Geliştiricisi ve Büyüme", "e5.date": "2021, 2024", "e5.b1": "Online ödeme ve otomatik sipariş akışlı WordPress dijital hizmet mağazasını kurup yönettim", "e5.b2": "Ödeme adımlarını rahatlattım, hızı ve tekrar müşteriyi artırdım", "e6.org": "Ace Movies", "e6.role": "Web Yöneticisi ve Python Otomasyon", "e6.date": "2019, 2024", "e6.b1": "Altyazı, toplu yeniden adlandırma ve FFmpeg kodlama otomasyonlarıyla günlük yayın süresini yüzde 70 kısalttım", "e6.b2": "Yüksek trafikli medya sitesinin yayın altyapısını, önbelleğini ve teknik SEO sağlığını yönettim", "edu1.t": "Hukuk Lisansı (LL.B.)", "edu1.m": "Tebriz İslami Azad Üniversitesi, 2022, 2026", "edu2.t": "Lise Diploması, Edebiyat", "edu2.m": "Ostad Shahriar Lisesi, 17.47/20", "ct1": "Prompt Engineering (Google)", "ct2": "Prompt Engineering ve Ajan Akışları (Claude / Anthropic)", "ct3": "Kapsamlı Python (Maktabkhooneh, 2025)", "ct4": "Python Kursu (Faradars, 2025)", "lg.fa": "Farsça", "lg.az": "Azerbaycan Türkçesi", "lg.tr": "Türkçe", "lg.en": "İngilizce", "lg.es": "İspanyolca", "lv.nat": "Ana Dil", "lv.c1": "C1 İleri", "lv.b2": "B2 Üst Orta", "lv.b1": "B1 Orta", "pr.title": "Projeler ve açık kaynak", "pr.intro": "Fikirden canlıya taşıdığım ürünler: AI SaaS, açık kaynak araçlar, üretken video ve otomasyon", "pr.subDesc": "1,100+ kullanıcılı canlı AI altyazı ve dublaj", "pr.vitDesc": "Tarayıcı içi açık kaynak 4K tasarım stüdyosu", "pr.mcpDesc": "AI ajanlarını UAPI ile cPanel’e bağla", "pr.mopoName": "MOPO ve Radepa Mag", "pr.mopoDesc": "Kıyafet tutarlılığını koruyan moda ve belgesel Reels", "pr.valName": "Doğrulamalı içerik hattı", "pr.valDesc": "WordPress öncesi ham JSON ile doğrulanan Python/n8n hattı", "pr.spaDesc": "Adım adım İspanyolca öğrenmek için sade ücretsiz site", "ab.title": "Mobin Bibak", "ab.sub": "مبین بی‌باک", "ab.p1": "Ben Mobin Bibak, Tebriz merkezli Full Stack AI ve büyüme mühendisiyim, yaklaşık 8 yıldır web ürünleri, otomasyon akışları ve teknik SEO kuruyorum", "ab.h1": "Neden benimle çalışmalı", "ab.c1": "Üç ayrı ekip yerine yazılım, otomasyon ve SEO katmanlarını tek elde topluyorum", "ab.c2": "Next.js, TypeScript, PHP, Python ve tarayıcı eklentileriyle uçtan uca üretim", "ab.c3": "Google ve ChatGPT için MCP sunucuları, n8n akışları ve AEO/GEO", "ab.h2": "Canlı saatler", "ab.ir": "Tebriz, İran", "ab.eu": "Avrupa (CET)", "ab.h3": "Kişisel kanallar", "ab.chTitle": "Kişisel Telegram Kanalı", "ab.chDesc": "Yapay zekâ fikirleri ve gerçek deneyimler", "foot.tbz": "TBZ", "toast.mail": "E-posta kopyalandı: mobinbiback@gmail.com", "toast.url": "Sayfa linki kopyalandı", "toast.pdf": "PDF görünümü açılıyor"}};
   var DIR = { fa: 'rtl', en: 'ltr', es: 'ltr', tr: 'ltr' };
 
+  // Pre-baked GPU Radial Ring Gradients (scaled smoothly via WAAPI transform, ZERO mask/blur lag!)
   var WAVES = {
     subify: {
-      conic: 'conic-gradient(from 40deg, #2BC4A4, #38BDF8, #6366F1, #A855F7, #22D3EE, #2BC4A4)',
-      rim: 'inset 0 0 38px 8px rgba(43,196,164,.72), inset 0 0 72px 6px rgba(124,92,255,.55)'
+      ring: 'radial-gradient(closest-side, transparent 66%, rgba(43,196,164,.72) 81%, rgba(99,102,241,.68) 91%, transparent 100%)',
+      rim: 'inset 0 0 34px 4px rgba(43,196,164,.52), inset 0 0 58px 2px rgba(99,102,241,.36)'
     },
     vitrina: {
-      conic: 'conic-gradient(from 20deg, #FF6A00, #FF2E63, #A855F7, #FF9E2C, #FF3B5C, #FF6A00)',
-      rim: 'inset 0 0 38px 8px rgba(255,106,0,.78), inset 0 0 72px 6px rgba(255,46,99,.58)'
+      ring: 'radial-gradient(closest-side, transparent 66%, rgba(255,106,0,.78) 81%, rgba(255,46,99,.68) 91%, transparent 100%)',
+      rim: 'inset 0 0 34px 4px rgba(255,106,0,.55), inset 0 0 58px 2px rgba(255,46,99,.38)'
     },
     cpanel: {
-      conic: 'conic-gradient(from 60deg, #7C5CFF, #38BDF8, #EC4899, #8B5CF6, #7C5CFF)',
-      rim: 'inset 0 0 38px 8px rgba(124,92,255,.75), inset 0 0 72px 6px rgba(56,189,248,.55)'
+      ring: 'radial-gradient(closest-side, transparent 66%, rgba(124,92,255,.76) 81%, rgba(56,189,248,.66) 91%, transparent 100%)',
+      rim: 'inset 0 0 34px 4px rgba(124,92,255,.54), inset 0 0 58px 2px rgba(56,189,248,.36)'
     },
     theme: {
-      conic: 'conic-gradient(from 110deg, #EB4B1F, #F59E0B, #38BDF8, #8B5CF6, #EB4B1F)',
-      rim: 'inset 0 0 36px 7px rgba(235,75,31,.65), inset 0 0 68px 5px rgba(56,189,248,.48)'
+      ring: 'radial-gradient(closest-side, transparent 66%, rgba(235,75,31,.72) 81%, rgba(56,189,248,.60) 91%, transparent 100%)',
+      rim: 'inset 0 0 32px 4px rgba(235,75,31,.48), inset 0 0 52px 2px rgba(56,189,248,.34)'
     }
   };
 
@@ -1362,8 +1380,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
   var card = document.getElementById('card');
   var surface = document.getElementById('surface');
   var stage = document.getElementById('stage');
-  var waveBlur = document.getElementById('waveBlur');
-  var waveColor = document.getElementById('waveColor');
+  var waveRing = document.getElementById('waveRing');
   var waveRim = document.getElementById('waveRim');
   var toastEl = document.getElementById('toast');
   var subCap = document.getElementById('subCap');
@@ -1399,15 +1416,23 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
     toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
   }
 
-  // A. DESKTOP ARCHITECTURAL BACKGROUND SPOTLIGHT
+  // A. GPU-ONLY DESKTOP CURSOR ORB (Single rAF-throttled translate3d, ZERO repaints!)
   if (finePointer && !reducedMotion && bgAura) {
+    var auraRaf = 0, ax = 0, ay = 0, auraInit = false;
     window.addEventListener('pointermove', function (e) {
-      bgAura.style.setProperty('--gx', e.clientX + 'px');
-      bgAura.style.setProperty('--gy', e.clientY + 'px');
+      ax = e.clientX;
+      ay = e.clientY;
+      if (!auraRaf) {
+        auraRaf = requestAnimationFrame(function () {
+          auraRaf = 0;
+          bgAura.style.transform = 'translate3d(' + ax + 'px,' + ay + 'px,0)';
+          if (!auraInit) { auraInit = true; bgAura.classList.add('ready'); }
+        });
+      }
     }, { passive: true });
   }
 
-  // B. DUAL-TEXT SLOT ROLL BUILDER (RTL/Persian Safe)
+  // B. DUAL-TEXT SLOT ROLL BUILDER
   function applyRollText(el, txt) {
     el.classList.add('roll-t');
     el.innerHTML = '<span></span><span></span>';
@@ -1415,7 +1440,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
     el.children[1].textContent = txt;
   }
 
-  // C. MASKED WORD-BY-WORD BLUR-UP REVEAL (RTL/Persian Safe)
+  // C. WORD-BY-WORD MASKED REVEAL (Pure GPU transform+opacity, NO per-word blur!)
   function revealHeading(el) {
     if (!el) return;
     var k = el.getAttribute('data-k');
@@ -1428,7 +1453,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
       clip.className = 'w-clip';
       var inn = document.createElement('span');
       inn.className = 'w-in';
-      inn.style.setProperty('--d', (45 + i * 42) + 'ms');
+      inn.style.setProperty('--d', (40 + i * 38) + 'ms');
       inn.textContent = w;
       clip.appendChild(inn);
       el.appendChild(clip);
@@ -1436,7 +1461,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
     });
   }
 
-  // D. MONOSPACE CHARACTER SCRAMBLE / DECODE (Strictly for Latin & Numeric Elements!)
+  // D. MONOSPACE CHARACTER DECODE (Runs once on initial load — never jitters hover!)
   var GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$*+';
   function scrambleDecode(el, targetText) {
     if (!el || reducedMotion) { if (el && targetText) el.textContent = targetText; return; }
@@ -1451,30 +1476,18 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
       var out = '';
       for (var i = 0; i < len; i++) {
         var ch = finalStr[i];
-        if (i < locked || ch === ' ' || ch === '+' || ch === ',' || ch === '★' || ch === '~') {
-          out += ch;
-        } else {
-          out += GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-        }
+        if (i < locked || ch === ' ' || ch === '+' || ch === ',' || ch === '★' || ch === '~') out += ch;
+        else out += GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
       }
       el.textContent = out;
       if (step >= totalSteps) {
         clearInterval(el.__scrTimer);
         el.textContent = finalStr;
       }
-    }, 28);
+    }, 26);
   }
 
-  if (finePointer && !reducedMotion) {
-    document.querySelectorAll('[data-hover-decode]').forEach(function (cardBtn) {
-      cardBtn.addEventListener('pointerenter', function () {
-        var t = cardBtn.querySelector('[data-decode]');
-        if (t) scrambleDecode(t);
-      });
-    });
-  }
-
-  // E. KINETIC ROLE TICKER UNDER NAME
+  // E. KINETIC ROLE TICKER
   function startRoleTicker() {
     clearInterval(roleTimer);
     roleIdx = 0;
@@ -1482,6 +1495,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
     if (list.length) roleTxt.textContent = list[0];
     if (reducedMotion || list.length < 2) return;
     roleTimer = setInterval(function () {
+      if (busy) return;
       var curList = T[curLang].roles || [];
       roleIdx = (roleIdx + 1) % curList.length;
       roleTxt.classList.add('out');
@@ -1491,17 +1505,17 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
         roleTxt.classList.add('prep');
         void roleTxt.offsetWidth;
         roleTxt.classList.remove('prep');
-      }, 290);
-    }, 3400);
+      }, 260);
+    }, 3600);
   }
 
-  // F. LIVE MINI SUBTITLE PREVIEW TICKER ON HOME SUBIFY WIDGET
+  // F. LIVE MINI SUBTITLE PREVIEW TICKER
   function startMiniSubCycle() {
     clearInterval(miniSubTimer);
     if (reducedMotion || !miniSubLine) return;
     var keys = ['card.subifyLive', 'sub.line.en', 'sub.line.es'];
     miniSubTimer = setInterval(function () {
-      if (curScreen !== 'home') return;
+      if (curScreen !== 'home' || busy) return;
       miniSubIdx = (miniSubIdx + 1) % keys.length;
       var k = keys[miniSubIdx];
       miniSubLine.style.opacity = '0.2';
@@ -1510,7 +1524,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
         miniSubLine.style.direction = (k === 'card.subifyLive' && curLang === 'fa') ? 'rtl' : 'ltr';
         miniSubLine.style.opacity = '1';
       }, 140);
-    }, 3800);
+    }, 4000);
   }
 
   function isDarkScreen(scr) {
@@ -1524,7 +1538,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
   }
 
   function triggerScreenEffects(scr) {
-    var h = document.querySelector('#screen-' + scr + ' [data-reveal]');
+    var h = surface.querySelector('#screen-' + scr + ' [data-reveal]');
     if (h) revealHeading(h);
     if (scr === 'about' && aboutSig) {
       aboutSig.classList.remove('drawn');
@@ -1533,110 +1547,121 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
     }
   }
 
-  function setScreenInstant(target) {
-    curScreen = target;
+  // CRITICAL FIX: Strictly scope .screen toggling inside `surface` ONLY (never `document`!)
+  function activateSurfaceScreen(target) {
     surface.setAttribute('data-screen', target);
     syncDarkClasses();
-    document.querySelectorAll('.screen').forEach(function (s) {
+    surface.querySelectorAll('.screen').forEach(function (s) {
       s.classList.toggle('active', s.id === 'screen-' + target);
     });
+  }
+
+  function setScreenInstant(target) {
+    curScreen = target;
+    activateSurfaceScreen(target);
     triggerScreenEffects(target);
   }
 
   // =========================================================================
-  // RADIAL LIQUID GLASS SHOCKWAVE ENGINE (Used for Dark Products & Theme Toggle!)
+  // 60FPS PURE-GPU LIQUID RADIAL WAVE (WAAPI clip-path + WAAPI scale ring)
+  // ZERO per-frame JS layout, ZERO mask-image, ZERO backdrop-filter, ZERO white flash!
   // =========================================================================
   function runLiquidWave(palette, ox, oy, applyTargetState, onDone) {
     var cardRect = card.getBoundingClientRect();
     var startH = cardRect.height;
 
-    // 1. Static snapshot of current surface underneath
+    // 1. Freeze exact visual snapshot underneath (its .screen.active stays untouched!)
     var snap = surface.cloneNode(true);
     snap.removeAttribute('id');
     snap.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
     snap.classList.add('wave-snapshot');
+    snap.style.height = startH + 'px';
     card.insertBefore(snap, surface);
 
-    // 2. Apply target state on real surface & measure height
+    // 2. Apply target state on real `surface` ONLY and measure exact final height
     applyTargetState();
     var endH = surface.getBoundingClientRect().height;
-    card.style.height = startH + 'px';
 
+    // 3. Smooth height change via ONE single CSS transition (never 60x/sec layout thrashing!)
+    card.style.transition = 'none';
+    card.style.height = startH + 'px';
+    void card.offsetHeight;
+    card.style.transition = 'height .46s cubic-bezier(.22,1,.36,1)';
+    card.style.height = endH + 'px';
+
+    // 4. Compute exact radius to reach farthest corner cleanly
     var maxW = Math.max(ox, cardRect.width - ox);
     var maxH = Math.max(oy, Math.max(startH, endH) - oy);
-    var maxR = Math.hypot(maxW, maxH) + 170;
+    var maxR = Math.ceil(Math.hypot(maxW, maxH)) + 24;
+    var diam = maxR * 2;
 
-    waveColor.style.background = palette.conic;
+    // Position the single GPU ring centered on exact click/tap origin
+    waveRing.style.width = diam + 'px';
+    waveRing.style.height = diam + 'px';
+    waveRing.style.left = (ox - maxR) + 'px';
+    waveRing.style.top = (oy - maxR) + 'px';
+    waveRing.style.background = palette.ring;
     waveRim.style.boxShadow = palette.rim;
 
-    surface.style.clipPath = 'circle(0px at ' + ox + 'px ' + oy + 'px)';
-    surface.style.webkitClipPath = 'circle(0px at ' + ox + 'px ' + oy + 'px)';
+    var dur = 500;
+    var ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    var supportsWAAPI = typeof surface.animate === 'function';
 
-    var dur = 740;
-    var t0 = performance.now();
+    if (!supportsWAAPI) {
+      if (snap.parentNode) snap.parentNode.removeChild(snap);
+      card.style.transition = '';
+      card.style.height = '';
+      if (onDone) onDone();
+      busy = false;
+      return;
+    }
 
-    function frame(now) {
-      var p = Math.min(1, (now - t0) / dur);
-      var ease = 1 - Math.pow(1 - p, 2.8);
-      var r = ease * maxR;
-      var band = 112 + Math.sin(p * Math.PI) * 52;
+    // Compositor-thread circular reveal of incoming `surface`
+    var clipAnim = surface.animate([
+      { clipPath: 'circle(0px at ' + ox + 'px ' + oy + 'px)' },
+      { clipPath: 'circle(' + maxR + 'px at ' + ox + 'px ' + oy + 'px)' }
+    ], { duration: dur, easing: ease, fill: 'forwards' });
 
-      var curH = startH + (endH - startH) * ease;
-      card.style.height = curH.toFixed(1) + 'px';
+    // Compositor-thread glowing liquid ring riding the exact wavefront
+    var ringAnim = waveRing.animate([
+      { transform: 'scale(0.02)', opacity: 0.92 },
+      { transform: 'scale(0.62)', opacity: 0.96, offset: 0.45 },
+      { transform: 'scale(1.18)', opacity: 0 }
+    ], { duration: dur + 40, easing: ease, fill: 'forwards' });
 
-      var clipVal = 'circle(' + r.toFixed(1) + 'px at ' + ox + 'px ' + oy + 'px)';
-      surface.style.clipPath = clipVal;
-      surface.style.webkitClipPath = clipVal;
+    // Soft inner edge rim aura peaking mid-wave
+    var rimAnim = waveRim.animate([
+      { opacity: 0 },
+      { opacity: 0.85, offset: 0.4 },
+      { opacity: 0 }
+    ], { duration: dur + 40, easing: 'ease-out', fill: 'forwards' });
 
-      var inner1 = Math.max(0, r - band * 1.15);
-      var inner2 = Math.max(0, r - band * 0.35);
-      var outer1 = r + band * 0.12;
-      var outer2 = r + band * 0.55;
-      var maskGrad =
-        'radial-gradient(circle at ' + ox + 'px ' + oy + 'px, ' +
-        'transparent ' + inner1.toFixed(1) + 'px, ' +
-        'rgba(0,0,0,0.95) ' + inner2.toFixed(1) + 'px, ' +
-        'rgba(0,0,0,0.95) ' + outer1.toFixed(1) + 'px, ' +
-        'transparent ' + outer2.toFixed(1) + 'px)';
-
-      var fadeOut = p > 0.72 ? (1 - (p - 0.72) / 0.28) : Math.min(1, p / 0.12);
-      waveBlur.style.opacity = String(fadeOut);
-      waveBlur.style.maskImage = maskGrad;
-      waveBlur.style.webkitMaskImage = maskGrad;
-
-      waveColor.style.opacity = String((fadeOut * 0.86).toFixed(3));
-      waveColor.style.maskImage = maskGrad;
-      waveColor.style.webkitMaskImage = maskGrad;
-
-      waveRim.style.opacity = (Math.sin(p * Math.PI) * 0.9).toFixed(3);
-
-      if (p < 1) {
-        requestAnimationFrame(frame);
-      } else {
+    var cleaned = false;
+    function cleanup() {
+      if (cleaned) return;
+      cleaned = true;
+      requestAnimationFrame(function () {
         if (snap.parentNode) snap.parentNode.removeChild(snap);
-        surface.style.clipPath = '';
-        surface.style.webkitClipPath = '';
-        waveBlur.style.opacity = '0';
-        waveBlur.style.maskImage = '';
-        waveBlur.style.webkitMaskImage = '';
-        waveColor.style.opacity = '0';
-        waveColor.style.maskImage = '';
-        waveColor.style.webkitMaskImage = '';
-        waveRim.style.opacity = '0';
+        clipAnim.cancel();
+        ringAnim.cancel();
+        rimAnim.cancel();
+        card.style.transition = '';
         card.style.height = '';
         if (onDone) onDone();
         busy = false;
-      }
+      });
     }
-    requestAnimationFrame(frame);
+
+    clipAnim.onfinish = cleanup;
+    setTimeout(cleanup, dur + 140);
   }
 
   // =========================================================================
-  // HORIZONTAL PUSH/POP SLIDE FOR STANDARD SCREENS
+  // HORIZONTAL PUSH/POP SLIDE FOR STANDARD SCREENS (Pure GPU transform)
   // =========================================================================
   function runSlideTransition(target) {
-    var fromEl = document.getElementById('screen-' + curScreen);
-    var toEl = document.getElementById('screen-' + target);
+    var fromEl = surface.querySelector('#screen-' + curScreen);
+    var toEl = surface.querySelector('#screen-' + target);
     var goingBack = target === 'home';
     var isRtl = root.getAttribute('dir') === 'rtl';
 
@@ -1665,13 +1690,13 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
 
     void stage.offsetHeight;
 
-    var ease = 'transform .38s cubic-bezier(.22,1,.36,1), opacity .34s ease';
+    var ease = 'transform .34s cubic-bezier(.22,1,.36,1), opacity .3s ease';
     fromEl.style.transition = ease;
     toEl.style.transition = ease;
     stage.style.height = endH + 'px';
 
     fromEl.style.transform = 'translate3d(' + exitTo + '%,0,0)';
-    fromEl.style.opacity = '0.42';
+    fromEl.style.opacity = '0.35';
     toEl.style.transform = 'translate3d(0,0,0)';
     toEl.style.opacity = '1';
 
@@ -1689,7 +1714,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
       toEl.style.opacity = '';
       stage.style.height = '';
       busy = false;
-    }, 400);
+    }, 360);
   }
 
   function getOrigin(originEl, evt) {
@@ -1709,7 +1734,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
   }
 
   function goTo(target, syncHash, originEl, evt) {
-    if (!document.getElementById('screen-' + target)) target = 'home';
+    if (!surface.querySelector('#screen-' + target)) target = 'home';
     if (target === curScreen || busy) return;
 
     if (syncHash && window.history && window.history.pushState) {
@@ -1734,21 +1759,17 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
       runLiquidWave(pal, pt[0], pt[1], function () {
         prevScreen = curScreen;
         curScreen = target;
-        surface.setAttribute('data-screen', target);
-        syncDarkClasses();
-        document.querySelectorAll('.screen').forEach(function (s) {
-          s.classList.toggle('active', s.id === 'screen-' + target);
-        });
-        triggerScreenEffects(target);
+        activateSurfaceScreen(target);
       }, function () {
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        triggerScreenEffects(target);
+        if (window.scrollY > 4) window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     } else {
       runSlideTransition(target);
     }
   }
 
-  // THEME WAVE BUTTON (Signature Original Feature!)
+  // THEME WAVE BUTTON (60fps GPU radial wave from top button!)
   document.getElementById('themeWaveBtn').addEventListener('click', function (e) {
     if (busy) return;
     var nextTheme = userTheme === 'dark' ? 'light' : 'dark';
@@ -1769,13 +1790,13 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
     }, null);
   });
 
-  // Wire navigation buttons
+  // Navigation wiring
   document.querySelectorAll('[data-go]').forEach(function (el) {
     el.addEventListener('click', function (e) {
       var target = el.getAttribute('data-go');
       if (el.classList.contains('bento-tile') || el.classList.contains('row-btn')) {
         el.classList.add('pressed');
-        setTimeout(function () { el.classList.remove('pressed'); }, 220);
+        setTimeout(function () { el.classList.remove('pressed'); }, 200);
       }
       goTo(target, true, el, e);
     });
@@ -1795,11 +1816,11 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
 
   window.addEventListener('popstate', function () {
     var h = (window.location.hash || '').replace('#', '');
-    goTo(h && document.getElementById('screen-' + h) ? h : 'home', false, null, null);
+    goTo(h && surface.querySelector('#screen-' + h) ? h : 'home', false, null, null);
   });
 
   // =========================================================================
-  // 3D Y-AXIS CARD FLIP ON LANGUAGE SWITCH
+  // 60FPS PURE-GPU 3D Y-AXIS CARD FLIP ON LANGUAGE SWITCH (No blur lag!)
   // =========================================================================
   function swapLangContent(l, syncUrl) {
     curLang = l;
@@ -1808,28 +1829,26 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
     root.setAttribute('dir', DIR[l]);
     document.title = dict.metaTitle;
 
-    document.querySelectorAll('[data-k]').forEach(function (el) {
+    surface.querySelectorAll('[data-k]').forEach(function (el) {
       var k = el.getAttribute('data-k');
       var val = dict[k];
       if (val == null || typeof val !== 'string') return;
       if (el.hasAttribute('data-roll')) applyRollText(el, val);
       else el.textContent = val;
     });
-    // Static roll labels without data-k (Subify, Vitrina Studio, etc.)
-    document.querySelectorAll('[data-roll]:not([data-k])').forEach(function (el) {
+    surface.querySelectorAll('[data-roll]:not([data-k])').forEach(function (el) {
       var raw = el.getAttribute('data-raw') || el.textContent;
       el.setAttribute('data-raw', raw);
       applyRollText(el, raw);
     });
-    document.querySelectorAll('[data-ph]').forEach(function (el) {
+    surface.querySelectorAll('[data-ph]').forEach(function (el) {
       var k = el.getAttribute('data-ph');
       if (dict[k] != null) el.setAttribute('placeholder', dict[k]);
     });
-    document.querySelectorAll('[data-lang]').forEach(function (b) {
+    surface.querySelectorAll('[data-lang]').forEach(function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-lang') === l ? 'true' : 'false');
     });
 
-    // Auto-match quick PDF button to FA or EN
     if (quickPdfBtn) {
       var isFa = l === 'fa';
       quickPdfBtn.setAttribute('href', isFa ? 'assets/Mobin-Bibak-Resume-FA.pdf' : 'assets/Mobin-Bibak-Resume-EN.pdf');
@@ -1852,32 +1871,32 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
 
   function applyLang(l, animate, syncUrl) {
     if (!T[l]) l = 'fa';
-    if (!animate || reducedMotion) { swapLangContent(l, syncUrl); return; }
+    if (!animate || reducedMotion || typeof card.animate !== 'function') {
+      swapLangContent(l, syncUrl);
+      return;
+    }
     if (busy || l === curLang) return;
     busy = true;
 
     var dirSign = (DIR[curLang] === 'rtl' && DIR[l] === 'ltr') ? 1 : -1;
-    card.style.transition = 'transform .24s cubic-bezier(.45,0,.85,.45), filter .22s ease';
-    card.style.transform = 'rotateY(' + (90 * dirSign) + 'deg) scale(.94)';
-    card.style.filter = 'blur(4px)';
+    var a1 = card.animate([
+      { transform: 'rotateY(0deg) scale(1)', opacity: 1 },
+      { transform: 'rotateY(' + (88 * dirSign) + 'deg) scale(0.95)', opacity: 0.72 }
+    ], { duration: 195, easing: 'cubic-bezier(0.45, 0, 0.85, 0.45)', fill: 'forwards' });
 
-    setTimeout(function () {
+    a1.onfinish = function () {
       swapLangContent(l, syncUrl);
-      card.style.transition = 'none';
-      card.style.transform = 'rotateY(' + (-90 * dirSign) + 'deg) scale(.94)';
-      void card.offsetWidth;
+      a1.cancel();
+      var a2 = card.animate([
+        { transform: 'rotateY(' + (-88 * dirSign) + 'deg) scale(0.95)', opacity: 0.72 },
+        { transform: 'rotateY(0deg) scale(1)', opacity: 1 }
+      ], { duration: 265, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
 
-      card.style.transition = 'transform .32s cubic-bezier(.16,1,.3,1), filter .28s ease';
-      card.style.transform = 'rotateY(0deg) scale(1)';
-      card.style.filter = 'blur(0px)';
-
-      setTimeout(function () {
-        card.style.transition = '';
-        card.style.transform = '';
-        card.style.filter = '';
+      a2.onfinish = function () {
+        a2.cancel();
         busy = false;
-      }, 340);
-    }, 245);
+      };
+    };
   }
 
   document.getElementById('langGlobeBtn').addEventListener('click', function () {
@@ -1895,37 +1914,37 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
       subCap.style.direction = l === 'fa' ? 'rtl' : 'ltr';
       subCap.style.opacity = '1';
     }, 80);
-    document.querySelectorAll('[data-sub]').forEach(function (b) {
+    surface.querySelectorAll('[data-sub]').forEach(function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-sub') === l ? 'true' : 'false');
     });
   }
-  document.querySelectorAll('[data-sub]').forEach(function (b) {
+  surface.querySelectorAll('[data-sub]').forEach(function (b) {
     b.addEventListener('click', function () { setSubDemo(b.getAttribute('data-sub')); });
   });
 
   // Interactive Vitrina Swatches
-  document.querySelectorAll('.sw-dot').forEach(function (b) {
+  surface.querySelectorAll('.sw-dot').forEach(function (b) {
     b.addEventListener('click', function () {
       vitCanvas.style.setProperty('--vit-c', b.getAttribute('data-color'));
       vitCanvas.classList.remove('pop');
       void vitCanvas.offsetWidth;
       vitCanvas.classList.add('pop');
-      setTimeout(function () { vitCanvas.classList.remove('pop'); }, 240);
-      document.querySelectorAll('.sw-dot').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      setTimeout(function () { vitCanvas.classList.remove('pop'); }, 220);
+      surface.querySelectorAll('.sw-dot').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
     });
   });
 
   // Experience Accordion
-  document.querySelectorAll('.exp-btn').forEach(function (btn) {
+  surface.querySelectorAll('.exp-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var item = btn.parentElement;
       var wasOpen = item.classList.contains('open');
-      document.querySelectorAll('.exp-item').forEach(function (x) { x.classList.remove('open'); });
+      surface.querySelectorAll('.exp-item').forEach(function (x) { x.classList.remove('open'); });
       if (!wasOpen) item.classList.add('open');
     });
   });
 
-  // Live Clocks (About Screen + Footer Engineering Bar)
+  // Live Clocks
   var clkIr = document.getElementById('clkIr');
   var clkEu = document.getElementById('clkEu');
   function tickClocks() {
@@ -1952,7 +1971,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
     if (typeof data.total === 'number') {
       var txt = data.total + ' ★';
       ghStatVal.setAttribute('data-decode', txt);
-      scrambleDecode(ghStatVal, txt);
+      ghStatVal.textContent = txt;
     }
     if (data.repos) {
       if (data.repos['mobinbiback/Vitrina'] != null) {
@@ -1992,7 +2011,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
   }
 
   // Direct PDF Downloads
-  document.querySelectorAll('[data-pdf-dl]').forEach(function (el) {
+  surface.querySelectorAll('[data-pdf-dl]').forEach(function (el) {
     el.addEventListener('click', function (e) {
       if (window.location.protocol === 'file:') return;
       e.preventDefault();
@@ -2054,12 +2073,11 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
   syncDarkClasses();
 
   var initHash = (window.location.hash || '').replace('#', '');
-  if (initHash && document.getElementById('screen-' + initHash)) {
+  if (initHash && surface.querySelector('#screen-' + initHash)) {
     setScreenInstant(initHash);
   } else if (!reducedMotion) {
-    // Initial snappy monospace decode on stats & product brand names
     setTimeout(function () {
-      document.querySelectorAll('#screen-home [data-decode]').forEach(function (el) {
+      surface.querySelectorAll('#screen-home [data-decode]').forEach(function (el) {
         scrambleDecode(el);
       });
     }, 180);
