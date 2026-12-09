@@ -355,6 +355,9 @@ a{color:inherit;text-decoration:none}
   flex-direction:column;
 }
 .desk-only{display:none}
+@media (max-width: 939px){
+  .desk-only{display:none!important}
+}
 
 .identity{
   position:relative;
@@ -940,6 +943,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
     grid-template-rows:minmax(265px,1.06fr) minmax(245px,1fr);
     gap:14px;
   }
+  .dh-card[data-card-go]{cursor:pointer}
   .dh-card{
     position:relative;
     border-radius:22px;
@@ -1044,6 +1048,9 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
   .row-btn:hover .row-arrow{color:var(--fg);transform:translate3d(-4px,0,0)}
   html[dir="ltr"] .row-btn:hover .row-arrow{transform:translate3d(4px,0,0)}
   .live-subify-card:hover,.dh-card:hover{border-color:var(--line-2)}
+  .dh-card[data-card-go]{cursor:pointer}
+  .dh-card[data-card-go]:hover{transform:translate3d(0,-2px,0)}
+  .dh-card[data-card-go]:active{transform:scale(.992)}
   .dh-card.dark-box:hover{border-color:rgba(255,255,255,.22)}
   .mini-prod:hover{transform:translate3d(0,-2px,0);border-color:rgba(255,255,255,.24)}
   .mini-prod:hover::after{opacity:.52}
@@ -1317,7 +1324,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
           <!-- B. DESKTOP-ONLY FULL-VIEWPORT BENTO STUDIO SHOWCASE -->
           <div class="desk-only desk-grid desk-home-grid">
             <!-- Tile 1: Live Interactive Subify Studio (7 cols) -->
-            <article class="dh-card dark-box dh-subify">
+            <article class="dh-card dark-box dh-subify" data-card-go="subify" tabindex="0">
               <div class="dh-head">
                 <div class="lsc-title">
                   <strong style="font-size:21px" data-decode="Subify">Subify</strong>
@@ -1340,7 +1347,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
             </article>
 
             <!-- Tile 2: Direct Contact & Live Availability (5 cols) -->
-            <article class="dh-card dh-contact">
+            <article class="dh-card dh-contact" data-card-go="contact" tabindex="0">
               <div class="dh-head">
                 <h2 class="sec-h" data-k="desk.contactTitle">ارتباط سریع و همکاری</h2>
                 <button type="button" class="dh-link-btn" data-go="contact" data-k="desk.msgBtn">فرم پیام و QR</button>
@@ -1367,7 +1374,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
             </article>
 
             <!-- Tile 3: Vitrina 4K Interactive Preview (4 cols) -->
-            <article class="dh-card dark-box dh-vitrina">
+            <article class="dh-card dark-box dh-vitrina" data-card-go="vitrina" tabindex="0">
               <div class="dh-head">
                 <strong style="font-family:var(--font-en);font-size:18px;font-weight:800" data-decode="Vitrina">Vitrina</strong>
                 <button type="button" class="dh-link-btn" data-go="vitrina" data-k="desk.openDetails">جزئیات و لینک‌ها ↗</button>
@@ -1390,7 +1397,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
             </article>
 
             <!-- Tile 4: cpanel-mcp Terminal Card (4 cols) -->
-            <article class="dh-card dark-box dh-mcp">
+            <article class="dh-card dark-box dh-mcp" data-card-go="cpanel" tabindex="0">
               <div class="dh-head">
                 <strong style="font-family:var(--font-en);font-size:18px;font-weight:800" data-decode="cpanel-mcp">cpanel-mcp</strong>
                 <button type="button" class="dh-link-btn" data-go="cpanel" data-k="desk.openDetails">جزئیات و لینک‌ها ↗</button>
@@ -1405,7 +1412,7 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
             </article>
 
             <!-- Tile 5: Why Hire Me + Dual PDFs + Signature (4 cols) -->
-            <article class="dh-card dh-why">
+            <article class="dh-card dh-why" data-card-go="resume" tabindex="0">
               <div class="dh-head">
                 <h2 class="sec-h" data-k="desk.whyTitle">چرا من؟</h2>
                 <button type="button" class="dh-link-btn" data-go="resume" data-k="nav.resume">رزومه و سوابق</button>
@@ -2304,7 +2311,21 @@ html[dir="ltr"] .qc-t span.ltr{text-align:left}
     });
   });
 
-  // Navigation wiring
+  // Navigation wiring (Desktop whole-box click + inner buttons/links stay independent)
+  surface.querySelectorAll('[data-card-go]').forEach(function (box) {
+    box.addEventListener('click', function (e) {
+      if (e.target.closest('a, button, input, textarea, [data-sub], [data-vit-sw], [data-copy-mail], [data-pdf-dl]')) return;
+      goTo(box.getAttribute('data-card-go'), true, box, e);
+    });
+    box.addEventListener('keydown', function (e) {
+      if (e.target !== box) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        goTo(box.getAttribute('data-card-go'), true, box, null);
+      }
+    });
+  });
+
   surface.querySelectorAll('[data-go]').forEach(function (el) {
     el.addEventListener('click', function (e) {
       var target = el.getAttribute('data-go');
